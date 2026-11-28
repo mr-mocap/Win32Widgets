@@ -17,7 +17,7 @@ RGBTRIPLE ConstructRGBTripleFromBytes(BYTE red, BYTE green, BYTE blue)
     return rgb;
 }
 
-UNITRGBTRIPLE ConstructUnitRGBTripleFromFloats(float red, float green, float blue)
+UNITRGBTRIPLE ConstructUnitRGBTripleFromFloats(FLOAT red, FLOAT green, FLOAT blue)
 {
     UNITRGBTRIPLE unitrgb;
 
@@ -55,10 +55,10 @@ RGBTRIPLE UnitRGBTripleToRGBTriple(UNITRGBTRIPLE rgb)
 
 UNITRGBTRIPLE UnitHSVTripleToUnitRGBTriple(UNITHSVTRIPLE hsv_color)
 {
-    float h = hsv_color.hue;
-    float s = hsv_color.saturation;
-    float v = hsv_color.value;
-    float r, g, b;
+    FLOAT h = hsv_color.hue;
+    FLOAT s = hsv_color.saturation;
+    FLOAT v = hsv_color.value;
+    FLOAT r, g, b;
 
     if ( s == 0.0f )
     {
@@ -70,10 +70,10 @@ UNITRGBTRIPLE UnitHSVTripleToUnitRGBTriple(UNITHSVTRIPLE hsv_color)
         h *= 6.0f; // sector 0 to 5
 
         int i = (int)floor(h);
-        float fractional_part_of_h = h - i;
-        float p = v * (1.0f - s);
-        float q = v * (1.0f - s * fractional_part_of_h);
-        float t = v * (1.0f - s * (1.0f - fractional_part_of_h));
+        FLOAT fractional_part_of_h = h - i;
+        FLOAT p = v * (1.0f - s);
+        FLOAT q = v * (1.0f - s * fractional_part_of_h);
+        FLOAT t = v * (1.0f - s * (1.0f - fractional_part_of_h));
 
         switch ( i % 6 )
         {
@@ -94,11 +94,11 @@ UNITHSVTRIPLE UnitRGBTripleToUnitHSVTriple(UNITRGBTRIPLE rgb_color)
     float g = rgb_color.green;
     float b = rgb_color.blue;
 
-    float max_val = fmaxf(fmaxf(r, g), b);
-    float min_val = fminf(fminf(r, g), b);
-    float delta = max_val - min_val;
+    FLOAT max_val = fmaxf(fmaxf(r, g), b);
+    FLOAT min_val = fminf(fminf(r, g), b);
+    FLOAT delta = max_val - min_val;
 
-    float h, s, v;
+    FLOAT h, s, v;
     v = max_val;
 
     if (delta == 0.0f)
@@ -134,7 +134,22 @@ UNITHSVTRIPLE UnitRGBTripleToUnitHSVTriple(UNITRGBTRIPLE rgb_color)
     return hsv_color;
 }
 
-BOOL IsNormalized(float value)
+FLOAT UnitRGBTripleMaxComponent(UNITRGBTRIPLE rgb_color)
+{
+    return fmaxf( fmaxf(rgb_color.red, rgb_color.green), rgb_color.blue );
+}
+
+FLOAT UnitRGBTripleMinComponent(UNITRGBTRIPLE rgb_color)
+{
+    return fminf( fminf(rgb_color.red, rgb_color.green), rgb_color.blue );
+}
+
+FLOAT UnitRGBTripleRange(UNITRGBTRIPLE rgb_color)
+{
+    return UnitRGBTripleMaxComponent(rgb_color) - UnitRGBTripleMinComponent(rgb_color);
+}
+
+BOOL IsNormalized(FLOAT value)
 {
     return (value >= 0.0f && value <= 1.0f);
 }

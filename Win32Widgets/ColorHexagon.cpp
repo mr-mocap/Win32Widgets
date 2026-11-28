@@ -15,13 +15,80 @@
 // For GradientFill
 #pragma comment(lib, "Msimg32")
 
+// Here, even though we refewr to a matrix in row x column,
+// we lay out a matrix in column-major order (i.e. last index is
+// the components of a column) in memory (since those are the basis vectors)
 
+typedef struct tagUNITPOINT
+{
+    FLOAT  x;
+    FLOAT  y;
+} UNITPOINT, *PUNITPOINT, NEAR *NPUNITPOINT, FAR *LPUNITPOINT, POINTF, *PPOINTF, NEAR *NPPOINTF, FAR *LPPOINTF;
+
+struct Matrix2x3F
+{
+    FLOAT m[3][2];
+};
+
+struct Matrix3x3F
+{
+    FLOAT m[3][3];
+};
+
+struct Vector3F
+{
+    FLOAT v[3];
+};
+
+// -1 to 1 range for x and y, with (0,0) being the center of the widget
+struct WidgetUnitCoords
+{
+    FLOAT x;
+    FLOAT y;
+};
+
+static const float SQRT_2_INV = 1.0f / std::numbers::sqrt2_v<float>;
+static const float SQRT_3_INV = 1.0f / std::numbers::sqrt3_v<float>;
 static const float SQRT3_OVER_2 = 1.7320508075688772f / 2.0f;
 static const float TWO_PI       = 2.0f * std::numbers::pi_v<float>;
 
+// We note that given the defined matrix, then:
+// x = r - 1/2 * g - 1/2 * b
+// y = b - g
+static const Matrix2x3F UNITRGB_TO_WIDGET_UNIT_XY_MATRIX = {
+     1.0f,  0.0f,
+    -0.5f, -1.0f,
+    -0.5f,  1.0f
+};
+
+static POINTF Multiply2x3MatrixByUnitRGBTriple(Matrix2x3F left_matrix, UNITRGBTRIPLE vector_3x1)
+{
+    POINTF scaled_red_column   = { .x = left_matrix.m[0][0] * vector_3x1.red,   .y = left_matrix.m[0][1] * vector_3x1.red };
+    POINTF scaled_green_column = { .x = left_matrix.m[1][0] * vector_3x1.green, .y = left_matrix.m[1][1] * vector_3x1.green };
+    POINTF scaled_blue_column  = { .x = left_matrix.m[2][0] * vector_3x1.blue,  .y = left_matrix.m[2][1] * vector_3x1.blue };
+
+    return { .x = scaled_red_column.x + scaled_green_column.x + scaled_blue_column.x,
+             .y = scaled_red_column.y + scaled_green_column.y + scaled_blue_column.y
+           };
+}
+
+static Vector3F MultiplyMatrixVector(const Matrix3x3F &matrix, const Vector3F &vector)
+{
+    Vector3F result = { 0.0f, 0.0f, 0.0f };
+
+    for ( int row = 0; row < 3; ++row )
+    {
+        for ( int col = 0; col < 3; ++col )
+        {
+            result.v[row] += matrix.m[col][row] * vector.v[col];
+        }
+    }
+    return result;
+}
+
 static float DotProduct(POINT our_vector, POINT reference_vector)
 {
-    return our_vector.x * reference_vector.x + our_vector.y * reference_vector.y;
+    return (float)(our_vector.x * reference_vector.x + our_vector.y * reference_vector.y);
 }
 
 struct InternalColorHexagonState
@@ -31,31 +98,24 @@ struct InternalColorHexagonState
     UNITHSVTRIPLE color = { .hue = 0.0f, .saturation = 0.0f, .value = 1.0f }; // Default to white
     TRIVERTEX     vertex[7] = { };
     POINT         center = { 0, 0 };
-    POINT         red_translation_vector   = { 0, 0 };
-    POINT         green_translation_vector = { 0, 0 };
-    POINT         blue_translation_vector  = { 0, 0 };
+    LONG          tri_width = 0;
+    LONG          tri_height = 0;
     bool          we_are_tracking_mouse = false;
 
     void setSize(int width, int height)
     {
         LONG height_2 = height / 2;
         LONG width_2 = width / 2;
-        LONG tri_width = width_2;
+
+        tri_width = width_2;
+
         LONG tri_width_2 = tri_width / 2;
-        LONG tri_height = (LONG)(SQRT3_OVER_2 * tri_width);
+
+        tri_height = (LONG)(SQRT3_OVER_2 * tri_width);
 
         tri_height = min(tri_height, height_2);
         tri_width = (LONG)(tri_height / SQRT3_OVER_2);
         tri_width_2 = tri_width / 2;
-
-        red_translation_vector.x = tri_width;
-        red_translation_vector.y = 0;
-
-        green_translation_vector.x = -tri_width_2;
-        green_translation_vector.y = -tri_height;
-
-        blue_translation_vector.x = -tri_width_2;
-        blue_translation_vector.y =  tri_height;
 
         center.x = width_2;
         center.y = height_2;
@@ -83,42 +143,166 @@ struct InternalColorHexagonState
 
     POINT colorValueToWidgetXYCoords() const
     {
-        UNITRGBTRIPLE rgb_value = UnitHSVTripleToUnitRGBTriple(color);
-        POINT         scaled_red_vector = { .x = (LONG)std::round(red_translation_vector.x * rgb_value.red),
-                                            .y = (LONG)std::round(red_translation_vector.y * rgb_value.red) };
-        POINT         scaled_green_vector = { .x = (LONG)std::roundf(green_translation_vector.x * rgb_value.green),
-                                              .y = (LONG)std::round(green_translation_vector.y * rgb_value.green) };
-        POINT         scaled_blue_vector = { .x = (LONG)std::round(blue_translation_vector.x * rgb_value.blue),
-                                             .y = (LONG)std::round(blue_translation_vector.y * rgb_value.blue) };
-        POINT         indicator_location = { .x = scaled_red_vector.x + scaled_green_vector.x + scaled_blue_vector.x,
-                                             .y = scaled_red_vector.y + scaled_green_vector.y + scaled_blue_vector.y };
-        POINT         indicator_from_center = { .x = center.x + indicator_location.x,
-                                                .y = center.y + indicator_location.y };
+        UNITRGBTRIPLE    rgb_value          = UnitHSVTripleToUnitRGBTriple(color);
+        UNITPOINT        widget_unit_coords = Multiply2x3MatrixByUnitRGBTriple(UNITRGB_TO_WIDGET_UNIT_XY_MATRIX,
+                                                                               rgb_value);
+
+        return widgetUnitCoordsToWidgetXYCoords( { .x = widget_unit_coords.x, .y = widget_unit_coords.y } );
+    }
+
+    POINT widgetUnitCoordsToWidgetXYCoords(WidgetUnitCoords coords) const
+    {
+        POINT indicator_location = { .x = (LONG)std::roundf(tri_width  * coords.x),
+                                     .y = (LONG)std::roundf(tri_height * coords.y) };
+        POINT indicator_from_center = { .x = center.x + indicator_location.x,
+                                        .y = center.y + indicator_location.y };
 
         return indicator_from_center;
     }
 
-    UNITRGBTRIPLE widgetXYCoordsRGBUnitVectorPercentages(int x, int y) const
+    // Convert widget pixel coordinates to unit widget coordinates in the range of -1.0 to 1.0, with (0,0) being the center of the widget
+    WidgetUnitCoords widgetXYCoordsToUnitWidgetCoords(POINT coords) const
     {
-        POINT indicator_from_center = { .x = x - center.x, .y = y - center.y };
-        float red_contribution   = DotProduct(indicator_from_center, red_translation_vector)   / (float)(red_translation_vector.x * red_translation_vector.x + red_translation_vector.y * red_translation_vector.y);
-        float green_contribution = DotProduct(indicator_from_center, green_translation_vector) / (float)(green_translation_vector.x * green_translation_vector.x + green_translation_vector.y * green_translation_vector.y);
-        float blue_contribution  = DotProduct(indicator_from_center, blue_translation_vector)  / (float)(blue_translation_vector.x * blue_translation_vector.x + blue_translation_vector.y * blue_translation_vector.y);
+        FLOAT unit_x = (FLOAT)(coords.x - center.x) / (FLOAT)tri_width;
+        FLOAT unit_y = (FLOAT)(coords.y - center.y) / (FLOAT)tri_height;
 
-        return { std::clamp(red_contribution,   0.0f, 1.0f),
-                 std::clamp(green_contribution, 0.0f, 1.0f),
-                 std::clamp(blue_contribution,  0.0f, 1.0f) };
+        return { std::clamp(unit_x, -1.0f, 1.0f), std::clamp(unit_y, -1.0f, 1.0f) };
     }
 
-    // NOTE: This assumes the input RGB values are calculated as if the HSV value is 1.0. (i.e. full-color)
-    UNITRGBTRIPLE rgbValueScaledToCurrentHSVValue(UNITRGBTRIPLE rgb_value) const
+    UNITRGBTRIPLE widgetUnitCoordsToRGBUnitVectorPercentagesAtMaxHSVValue(WidgetUnitCoords coords) const
     {
-        // Scale the RGB values by the current HSV value (i.e. the "value" component of the HSV color)
-        rgb_value.red   *= color.value;
-        rgb_value.green *= color.value;
-        rgb_value.blue  *= color.value;
+        assert(coords.x >= -1.0f);
+        assert(coords.x <=  1.0f);
+        assert(coords.y >= -1.0f);
+        assert(coords.y <=  1.0f);
 
-        return rgb_value;
+        // Given that:
+        // x = r - 1/2 * g - 1/2 * b
+        //​ y = b − g
+
+        // Specifically, every point along the grey axis:
+        //  (r, g, b) + t(1, 1, 1)
+        //
+        // projects to the same (x, y).
+
+        // The amount of grey is:
+        // w = (r + g + b) / 3
+
+        // The forward transformation matrix is:
+        // | x |   | 1   -1/2 -1/2 |   | r |
+        // | y | = | 0   -1    1   | * | g |
+        // | w |   | 1/3  1/3  1/3 |   | b |
+
+        // This matrix is invertible.
+
+        // From:
+        //
+        //  y = b - g
+        //
+        //  we have
+        //
+        //  b = g + y
+        //
+        //  Substituting into
+        //
+        //  x = r - 1/2 * g - 1/2 * b
+        //
+        //  gives
+        //
+        //  x = r - g - y / 2
+        //
+        //  so:
+        //
+        //  r = x + g + y / 2
+        //
+        // Now use:
+        //
+        // w = (r + g + b) / 3
+        //
+        // We substitute r and b to get:
+        //
+        // w = (x + g + y / 2) + g + (g + y)
+        //     -----------------------------
+        //                  3
+        //
+        // and thus:
+        //
+        // 3w = x + 3 * g + ((3 * y) / 2)
+        //
+        // Thewrefore:
+        //
+        // g = w - x / 3 - y / 2
+        // b = w - x / 3 + y / 2
+        // r = w + (2 * x / 3)
+        //
+        // (where w is the grey component)
+
+        // Now recover a family of solutions: (with w unknown)
+        //
+        // Rewrite as:
+        //
+        // (r, g, b) = ( 2 * x / 3, -1/3 * x - 1/2 * y, -1/3 * x + 1/2 * y ) + w(1, 1, 1)
+        //
+        // Let's call the first vector
+        //
+        // q = (qr, qg, qb)
+
+        // Now constrain the solution to the RGB cube.
+        //
+        // The RGB cube is
+        //
+        // 0 ≤ r, g, b ≤ 1.0
+        //
+        // The family of solutions is a line parallel to
+        //
+        // (1, 1, 1)
+
+        // You need to slide that line until it first hits the cube.
+        //
+        // For a color picker, the natural choice is the point where the maximum channel equals 1.
+        //
+        // Compute:
+        //
+        // qr =  2 * x / 3
+        // qg = -1/3 * x - 1/2 * y
+        // qb = -1/3 * x + 1/2 * y
+        //
+        // Then find
+        //
+        // m = max(qr, qg, qb)
+        //
+        // Choose w = 1 - m
+        //
+        // Then
+        //
+        // r = qr + w
+        // g = qg + w
+        // b = qb + w
+        //
+        // Since the largest component of q becomes exactly 1, the resulting RGB lies on the surface of the cube.
+
+        FLOAT qr = 2.0f * coords.x / 3.0f;
+        FLOAT qg = -coords.x / 3.0f - coords.y / 2.0f;
+        FLOAT qb = -coords.x / 3.0f + coords.y / 2.0f;
+
+        FLOAT w = 1.0f - UnitRGBTripleMaxComponent( { .red = qr, .green = qg, .blue = qb } );
+
+        FLOAT r = qr + w;
+        FLOAT g = qg + w;
+        FLOAT b = qb + w;
+
+        return { .red = r, .green = g, .blue = b };
+    }
+
+    UNITHSVTRIPLE widgetXYCoordsToUnitHSVTriple(POINT point)
+    {
+        WidgetUnitCoords widget_coords = widgetXYCoordsToUnitWidgetCoords(point);
+        UNITRGBTRIPLE    rgbValue      = widgetUnitCoordsToRGBUnitVectorPercentagesAtMaxHSVValue(widget_coords);
+        UNITHSVTRIPLE    hsvValue      = UnitRGBTripleToUnitHSVTriple(rgbValue);
+
+        hsvValue.value = color.value; // Preserve the current value (brightness) component
+
+        return hsvValue;
     }
 
     PTRIVERTEX vertexData() const
@@ -185,32 +369,26 @@ static void ColorHexagonHandleMouseLButtonDown(HWND hWnd, int xPos, int yPos, In
     // Implementation for handling mouse down event
     pState->we_are_tracking_mouse = true;
 
-    UNITRGBTRIPLE rgbValue = pState->widgetXYCoordsRGBUnitVectorPercentages(xPos, yPos);
+    UNITHSVTRIPLE hsvValue = pState->widgetXYCoordsToUnitHSVTriple( { .x = xPos, .y = yPos } );
 
-    rgbValue = pState->rgbValueScaledToCurrentHSVValue(rgbValue);
-
-    UNITHSVTRIPLE hsvValue = UnitRGBTripleToUnitHSVTriple(rgbValue);
-
-    hsvValue.value = pState->color.value; // Preserve the current value (brightness) component
-#if 1
-    UNITRGBTRIPLE rgbValueCheck = UnitHSVTripleToUnitRGBTriple(hsvValue);
-
-    assert(rgbValue.red == rgbValueCheck.red);
-    assert(rgbValue.green == rgbValueCheck.green);
-    assert(rgbValue.blue == rgbValueCheck.blue);
-#endif
     ColorHexagonSetColor(hWnd, hsvValue);
 }
 
-static void ColorHexagonHandleMouseLButtonUp(HWND hColorHexagonWnd, int xPos, int yPos, InternalColorHexagonState *pState)
+static void ColorHexagonHandleMouseLButtonUp(HWND hWnd, int xPos, int yPos, InternalColorHexagonState *pState)
 {
     // Implementation for handling mouse down event
     pState->we_are_tracking_mouse = false;
 }
 
-static void ColorHexagonHandleMouseMove(HWND hColorHexagonWnd, int xPos, int yPos, InternalColorHexagonState *pState)
+static void ColorHexagonHandleMouseMove(HWND hWnd, int xPos, int yPos, InternalColorHexagonState *pState)
 {
     // Implementation for handling mouse down event
+    if ( pState->we_are_tracking_mouse )
+    {
+        UNITHSVTRIPLE hsvValue = pState->widgetXYCoordsToUnitHSVTriple( { .x = xPos, .y = yPos } );
+
+        ColorHexagonSetColor(hWnd, hsvValue);
+    }
 }
 
 static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
@@ -340,15 +518,16 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
             int yPos = GET_Y_LPARAM(lParam);
 
             {
-                _TCHAR buffer[64];
+                _TCHAR buffer[128];
 
                 _sntprintf_s(buffer,
                              _countof(buffer),
                              _TRUNCATE,
-                             _TEXT("%s: WM_MOUSEMOVE { X: %d, Y: %d }\n"),
+                             _TEXT("%s: WM_MOUSEMOVE { X: %d, Y: %d, TrackingMouse: %d }\n"),
                              ColorHexagonClassName,
                              xPos,
-                             yPos);
+                             yPos,
+                             pState->we_are_tracking_mouse);
                 OutputDebugString(buffer);
             }
             ColorHexagonHandleMouseMove(hWnd, xPos, yPos, pState);

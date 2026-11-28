@@ -24,18 +24,18 @@ extern "C" {
  */
 typedef struct _UNITRGBTRIPLE
 {
-    float red;
-    float green;
-    float blue;
+    FLOAT red;
+    FLOAT green;
+    FLOAT blue;
 } UNITRGBTRIPLE, *PUNITRGBTRIPLE, NEAR *NPUNITRGBTRIPLE, FAR *FPUNITRGBTRIPLE;
 
 /** A structure representing an HSV color in the range 0.0 - 1.0
  */
 typedef struct _UNITHSVTRIPLE
 {
-    float hue;
-    float saturation;
-    float value;
+    FLOAT hue;
+    FLOAT saturation;
+    FLOAT value;
 } UNITHSVTRIPLE, *PUNITHSVTRIPLE, NEAR *NPUNITHSVTRIPLE, FAR *LPUNITHSVTRIPLE;
 /// @}  [Types]
 
@@ -55,7 +55,7 @@ RGBTRIPLE     ConstructRGBTripleFromBytes(BYTE red, BYTE green, BYTE blue);
  * 
  *  @note Values outside the range 0.0 - 1.0 will be clamped to that range
  */
-UNITRGBTRIPLE ConstructUnitRGBTripleFromFloats(float red, float green, float blue);
+UNITRGBTRIPLE ConstructUnitRGBTripleFromFloats(FLOAT red, FLOAT green, FLOAT blue);
 /// @}  [Constructors]
 
 /** @name Conversions
@@ -70,6 +70,10 @@ UNITRGBTRIPLE UnitHSVTripleToUnitRGBTriple(UNITHSVTRIPLE hsv_color);
 UNITHSVTRIPLE UnitRGBTripleToUnitHSVTriple(UNITRGBTRIPLE rgb_color);
 /// @}  [Conversions]
 
+FLOAT UnitRGBTripleMaxComponent(UNITRGBTRIPLE rgb_color);
+FLOAT UnitRGBTripleMinComponent(UNITRGBTRIPLE rgb_color);
+FLOAT UnitRGBTripleRange(UNITRGBTRIPLE rgb_color);
+
 /** @name Validity Checking
  *  @{
  */
@@ -82,7 +86,7 @@ UNITHSVTRIPLE UnitRGBTripleToUnitHSVTriple(UNITRGBTRIPLE rgb_color);
  * 
  *  @note A normalized value is one that falls within the inclusive range of 0.0 to 1.0.
  */
-BOOL IsNormalized(float value);
+BOOL IsNormalized(FLOAT value);
 
 /** Checks whether a UNITRGBTRIPLE contains valid unit values.
  * 
