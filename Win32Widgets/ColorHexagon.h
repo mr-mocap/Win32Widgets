@@ -2,8 +2,9 @@
 
 #include "Color.h"
 
-#define CHM_SETCOLOR (WM_USER + 1)
-#define CHM_GETCOLOR (WM_USER + 2)
+#define CHM_SETCOLOR     (WM_USER + 1)
+#define CHM_GETCOLOR     (WM_USER + 2)
+#define CHM_VALUECHANGED (WM_USER + 3)
 
 #ifdef __cplusplus
 extern "C" {
