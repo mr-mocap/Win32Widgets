@@ -38,7 +38,7 @@
     <ClCompile Include="Win32Widgets.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="ColorHexagon.cpp">
+    <ClCompile Include="ColorHexagon.c">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Color.c">

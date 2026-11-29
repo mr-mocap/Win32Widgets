@@ -4,10 +4,8 @@
 #include <tchar.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <cmath>
 #include <assert.h>
-#include <numbers>
-#include <algorithm>
+#include <math.h>
 
 
 #define RETRIEVE_USER_DATA(hwnd) ((InternalColorHexagonState *)GetWindowLongPtr(hwnd, GWLP_USERDATA))
@@ -26,38 +24,42 @@ typedef struct tagUNITPOINT
     FLOAT  y;
 } UNITPOINT, *PUNITPOINT, NEAR *NPUNITPOINT, FAR *LPUNITPOINT, POINTF, *PPOINTF, NEAR *NPPOINTF, FAR *LPPOINTF;
 
-struct Matrix2x3F
+typedef struct tagMatrix2x3F
 {
     FLOAT m[3][2];
-};
+} Matrix2x3F;
 
-struct Matrix3x3F
+typedef struct tagMatrix3x3F
 {
     FLOAT m[3][3];
-};
+} Matrix3x3F;
 
-struct Vector3F
+typedef struct tagVector3F
 {
     FLOAT v[3];
-};
+} Vector3F;
 
 // -1 to 1 range for x and y, with (0,0) being the center of the widget
-struct WidgetUnitCoords
+typedef struct tagWidgetUnitCoords
 {
     FLOAT x;
     FLOAT y;
-};
+} WidgetUnitCoords;
 
-static BOOL WidgetUnitCoords_IsNormalized(struct WidgetUnitCoords object)
+static BOOL WidgetUnitCoords_IsNormalized(WidgetUnitCoords object)
 {
     return (object.x >= -1.0f && object.x <= 1.0f) &&
            (object.y >= -1.0f && object.y <= 1.0f);
 }
 
-static const float SQRT_2_INV = 1.0f / std::numbers::sqrt2_v<float>;
-static const float SQRT_3_INV = 1.0f / std::numbers::sqrt3_v<float>;
-static const float SQRT3_OVER_2 = 1.7320508075688772f / 2.0f;
-static const float TWO_PI       = 2.0f * std::numbers::pi_v<float>;
+#define PI         3.141592653589793f
+#define SQRT_2     1.4142135623730951f
+#define SQRT_3     1.7320508075688772f
+#define INV_SQRT_2 0.7071067811865475f
+#define INV_SQRT_3 0.5773502691896257f
+#define TWO_PI     6.2831853071795865f
+
+#define SQRT_3_OVER_2 0.8660254037844386f
 
 // We note that given the defined matrix, then:
 // x = r - 1/2 * g - 1/2 * b
@@ -79,7 +81,7 @@ const GRADIENT_TRIANGLE HexagonTriangles[6] = {
 
 static FLOAT Clamp(FLOAT input, FLOAT lower_bound, FLOAT upper_bound)
 {
-    return fmin( fmax(input, lower_bound), upper_bound );
+    return fminf( fmaxf(input, lower_bound), upper_bound );
 }
 
 static POINTF Multiply2x3MatrixByUnitRGBTriple(Matrix2x3F left_matrix, UNITRGBTRIPLE vector_3x1)
@@ -87,13 +89,13 @@ static POINTF Multiply2x3MatrixByUnitRGBTriple(Matrix2x3F left_matrix, UNITRGBTR
     POINTF scaled_red_column   = { .x = left_matrix.m[0][0] * vector_3x1.red,   .y = left_matrix.m[0][1] * vector_3x1.red   };
     POINTF scaled_green_column = { .x = left_matrix.m[1][0] * vector_3x1.green, .y = left_matrix.m[1][1] * vector_3x1.green };
     POINTF scaled_blue_column  = { .x = left_matrix.m[2][0] * vector_3x1.blue,  .y = left_matrix.m[2][1] * vector_3x1.blue  };
+    POINTF retval              = { .x = scaled_red_column.x + scaled_green_column.x + scaled_blue_column.x,
+                                   .y = scaled_red_column.y + scaled_green_column.y + scaled_blue_column.y };
 
-    return { .x = scaled_red_column.x + scaled_green_column.x + scaled_blue_column.x,
-             .y = scaled_red_column.y + scaled_green_column.y + scaled_blue_column.y
-           };
+    return retval;
 }
 
-static Vector3F MultiplyMatrixVector(const Matrix3x3F &matrix, const Vector3F &vector)
+static Vector3F MultiplyMatrixVector(const Matrix3x3F *matrix, const Vector3F *vector)
 {
     Vector3F result = { 0.0f, 0.0f, 0.0f };
 
@@ -101,18 +103,18 @@ static Vector3F MultiplyMatrixVector(const Matrix3x3F &matrix, const Vector3F &v
     {
         for ( int col = 0; col < 3; ++col )
         {
-            result.v[row] += matrix.m[col][row] * vector.v[col];
+            result.v[row] += matrix->m[col][row] * vector->v[col];
         }
     }
     return result;
 }
 
-static float DotProduct(POINT our_vector, POINT reference_vector)
+static FLOAT DotProduct(POINT our_vector, POINT reference_vector)
 {
-    return (float)(our_vector.x * reference_vector.x + our_vector.y * reference_vector.y);
+    return (FLOAT)(our_vector.x * reference_vector.x + our_vector.y * reference_vector.y);
 }
 
-struct InternalColorHexagonState
+typedef struct tagInternalColorHexagonState
 {
     UNITHSVTRIPLE color;
     TRIVERTEX     vertex[7];
@@ -120,9 +122,9 @@ struct InternalColorHexagonState
     LONG          tri_width;
     LONG          tri_height;
     BOOL          we_are_tracking_mouse;
-};
+} InternalColorHexagonState;
 
-static void ConstructInternalColorHexagonState(struct InternalColorHexagonState *object)
+static void ConstructInternalColorHexagonState(InternalColorHexagonState *object)
 {
     assert(object);
 
@@ -135,25 +137,60 @@ static void ConstructInternalColorHexagonState(struct InternalColorHexagonState 
 
     {
         // Red
-        object->vertex[0] = { .x = 0, .y = 0, .Red = 0xFFFF, .Green = 0x0000, .Blue = 0x0000, .Alpha = 0x0000 };
+        object->vertex[0].x = 0;
+        object->vertex[0].y = 0;
+        object->vertex[0].Red   = 0xFFFF;
+        object->vertex[0].Green = 0x0000;
+        object->vertex[0].Blue  = 0x0000;
+        object->vertex[0].Alpha = 0x0000;
 
         // Yellow
-        object->vertex[1] = { .x = 0, .y = 0, .Red = 0xFFFF, .Green = 0xFFFF, .Blue = 0x0000, .Alpha = 0x0000 };
+        object->vertex[1].x = 0;
+        object->vertex[1].y = 0;
+        object->vertex[1].Red   = 0xFFFF;
+        object->vertex[1].Green = 0xFFFF;
+        object->vertex[1].Blue  = 0x0000;
+        object->vertex[1].Alpha = 0x0000;
 
         // Green
-        object->vertex[2] = { .x = 0, .y = 0, .Red = 0x0000, .Green = 0xFFFF, .Blue = 0x0000, .Alpha = 0x0000 };
+        object->vertex[2].x = 0;
+        object->vertex[2].y = 0;
+        object->vertex[2].Red   = 0x0000;
+        object->vertex[2].Green = 0xFFFF;
+        object->vertex[2].Blue  = 0x0000;
+        object->vertex[2].Alpha = 0x0000;
 
         // Cyan
-        object->vertex[3] = { .x = 0, .y = 0, .Red = 0x0000, .Green = 0xFFFF, .Blue = 0xFFFF, .Alpha = 0x0000 };
+        object->vertex[3].x = 0;
+        object->vertex[3].y = 0;
+        object->vertex[3].Red   = 0x0000;
+        object->vertex[3].Green = 0xFFFF;
+        object->vertex[3].Blue  = 0xFFFF;
+        object->vertex[3].Alpha = 0x0000;
 
         // Blue
-        object->vertex[4] = { .x = 0, .y = 0, .Red = 0x0000, .Green = 0x0000, .Blue = 0xFFFF, .Alpha = 0x0000 };
+        object->vertex[4].x = 0;
+        object->vertex[4].y = 0;
+        object->vertex[4].Red   = 0x0000;
+        object->vertex[4].Green = 0x0000;
+        object->vertex[4].Blue  = 0xFFFF;
+        object->vertex[4].Alpha = 0x0000;
 
         // Magenta
-        object->vertex[5] = { .x = 0, .y = 0, .Red = 0xFFFF, .Green = 0x0000, .Blue = 0xFFFF, .Alpha = 0x0000 };
+        object->vertex[5].x = 0;
+        object->vertex[5].y = 0;
+        object->vertex[5].Red   = 0xFFFF;
+        object->vertex[5].Green = 0x0000;
+        object->vertex[5].Blue  = 0xFFFF;
+        object->vertex[5].Alpha = 0x0000;
 
         // Center (White)
-        object->vertex[6] = { .x = 0, .y = 0, .Red = 0xFFFF, .Green = 0xFFFF, .Blue = 0xFFFF, .Alpha = 0x0000 };
+        object->vertex[6].x = 0;
+        object->vertex[6].y = 0;
+        object->vertex[6].Red   = 0xFFFF;
+        object->vertex[6].Green = 0xFFFF;
+        object->vertex[6].Blue  = 0xFFFF;
+        object->vertex[6].Alpha = 0x0000;
     }
 
     {
@@ -167,27 +204,27 @@ static void ConstructInternalColorHexagonState(struct InternalColorHexagonState 
     object->we_are_tracking_mouse = FALSE;
 }
 
-static void DestructInternalColorHexagonState(struct InternalColorHexagonState *object)
+static void DestructInternalColorHexagonState(InternalColorHexagonState *object)
 {
     assert(object);
 }
 
-static struct InternalColorHexagonState *NewInternalColorHexagonState()
+static InternalColorHexagonState *NewInternalColorHexagonState()
 {
-    struct InternalColorHexagonState *internal_state = (struct InternalColorHexagonState *)malloc( sizeof(struct InternalColorHexagonState) );
+    InternalColorHexagonState *internal_state = (InternalColorHexagonState *)malloc( sizeof(InternalColorHexagonState) );
 
     ConstructInternalColorHexagonState(internal_state);
     return internal_state;
 }
 
-static void DeleteInternalColorHexagonState(struct InternalColorHexagonState *object)
+static void DeleteInternalColorHexagonState(InternalColorHexagonState *object)
 {
     DestructInternalColorHexagonState(object);
-    delete object;
+    free(object);
 }
 
 // Methods
-void InternalColorHexagonState_SetSize(struct InternalColorHexagonState *object, int width, int height)
+void InternalColorHexagonState_SetSize(InternalColorHexagonState *object, int width, int height)
 {
     assert(object);
 
@@ -198,10 +235,10 @@ void InternalColorHexagonState_SetSize(struct InternalColorHexagonState *object,
 
     LONG tri_width_2 = object->tri_width / 2;
 
-    object->tri_height = (LONG)(SQRT3_OVER_2 * object->tri_width);
+    object->tri_height = (LONG)(SQRT_3_OVER_2 * object->tri_width);
 
     object->tri_height = min(object->tri_height, height_2);
-    object->tri_width = (LONG)(object->tri_height / SQRT3_OVER_2);
+    object->tri_width = (LONG)(object->tri_height / SQRT_3_OVER_2);
     tri_width_2 = object->tri_width / 2;
 
     object->center.x = width_2;
@@ -210,74 +247,60 @@ void InternalColorHexagonState_SetSize(struct InternalColorHexagonState *object,
     // Center it!
 
     // Red
-    object->vertex[0] = {
-        .x = object->center.x + object->tri_width,
-        .y = object->center.y,
-        .Red = 0xFFFF,
-        .Green = 0x0000,
-        .Blue = 0x0000,
-        .Alpha = 0x0000
-    };
+    object->vertex[0].x = object->center.x + object->tri_width;
+    object->vertex[0].y = object->center.y;
+    object->vertex[0].Red = 0xFFFF;
+    object->vertex[0].Green = 0x0000;
+    object->vertex[0].Blue = 0x0000;
+    object->vertex[0].Alpha = 0x0000;
 
-    object->vertex[1] = {
-        .x = object->center.x + tri_width_2,
-        .y = object->center.y - object->tri_height,
-        .Red = 0xFFFF,
-        .Green = 0xFFFF,
-        .Blue = 0x0000,
-        .Alpha = 0x0000
-    };
+    object->vertex[1].x = object->center.x + tri_width_2;
+    object->vertex[1].y = object->center.y - object->tri_height;
+    object->vertex[1].Red = 0xFFFF;
+    object->vertex[1].Green = 0xFFFF;
+    object->vertex[1].Blue = 0x0000;
+    object->vertex[1].Alpha = 0x0000;
 
     // Green
-    object->vertex[2] = {
-        .x = object->center.x - tri_width_2,
-        .y = object->center.y - object->tri_height,
-        .Red = 0x0000,
-        .Green = 0xFFFF,
-        .Blue = 0x0000,
-        .Alpha = 0x0000
-    };
+    object->vertex[2].x = object->center.x - tri_width_2;
+    object->vertex[2].y = object->center.y - object->tri_height;
+    object->vertex[2].Red = 0x0000;
+    object->vertex[2].Green = 0xFFFF;
+    object->vertex[2].Blue = 0x0000;
+    object->vertex[2].Alpha = 0x0000;
 
-    object->vertex[3] = {
-        .x = object->center.x - object->tri_width,
-        .y = object->center.y,
-        .Red = 0x0000,
-        .Green = 0xFFFF,
-        .Blue = 0xFFFF,
-        .Alpha = 0x0000
-    };
+    object->vertex[3].x = object->center.x - object->tri_width;
+    object->vertex[3].y = object->center.y;
+    object->vertex[3].Red = 0x0000;
+    object->vertex[3].Green = 0xFFFF;
+    object->vertex[3].Blue = 0xFFFF;
+    object->vertex[3].Alpha = 0x0000;
 
     // Blue
-    object->vertex[4] = {
-        .x = object->center.x - tri_width_2,
-        .y = object->center.y + object->tri_height,
-        .Red = 0x0000,
-        .Green = 0x0000,
-        .Blue = 0xFFFF,
-        .Alpha = 0x0000
-    };
+    object->vertex[4].x = object->center.x - tri_width_2;
+    object->vertex[4].y = object->center.y + object->tri_height;
+    object->vertex[4].Red = 0x0000;
+    object->vertex[4].Green = 0x0000;
+    object->vertex[4].Blue = 0xFFFF;
+    object->vertex[4].Alpha = 0x0000;
 
-    object->vertex[5] = {
-        .x = object->center.x + tri_width_2,
-        .y = object->center.y + object->tri_height,
-        .Red = 0xFFFF,
-        .Green = 0x0000,
-        .Blue = 0xFFFF,
-        .Alpha = 0x0000
-    };
+    object->vertex[5].x = object->center.x + tri_width_2;
+    object->vertex[5].y = object->center.y + object->tri_height;
+    object->vertex[5].Red = 0xFFFF;
+    object->vertex[5].Green = 0x0000;
+    object->vertex[5].Blue = 0xFFFF;
+    object->vertex[5].Alpha = 0x0000;
 
     // Center (White)
-    object->vertex[6] = {
-        .x = object->center.x,
-        .y = object->center.y,
-        .Red = 0xFFFF,
-        .Green = 0xFFFF,
-        .Blue = 0xFFFF,
-        .Alpha = 0x0000
-    };
+    object->vertex[6].x = object->center.x;
+    object->vertex[6].y = object->center.y;
+    object->vertex[6].Red = 0xFFFF;
+    object->vertex[6].Green = 0xFFFF;
+    object->vertex[6].Blue = 0xFFFF;
+    object->vertex[6].Alpha = 0x0000;
 }
 
-static POINT InternalColorHexagonState_WidgetUnitCoordsToWidgetXYCoords(const struct InternalColorHexagonState *object, WidgetUnitCoords coords)
+static POINT InternalColorHexagonState_WidgetUnitCoordsToWidgetXYCoords(const InternalColorHexagonState *object, WidgetUnitCoords coords)
 {
     assert(object);
     assert( WidgetUnitCoords_IsNormalized(coords) );
@@ -290,28 +313,30 @@ static POINT InternalColorHexagonState_WidgetUnitCoordsToWidgetXYCoords(const st
     return indicator_from_center;
 }
 
-static POINT InternalColorHexagonState_ColorValueToWidgetXYCoords(const struct InternalColorHexagonState *object)
+static POINT InternalColorHexagonState_ColorValueToWidgetXYCoords(const InternalColorHexagonState *object)
 {
     assert(object);
 
-    UNITRGBTRIPLE    rgb_value          = UnitHSVTripleToUnitRGBTriple(object->color);
-    UNITPOINT        widget_unit_coords = Multiply2x3MatrixByUnitRGBTriple(UNITRGB_TO_WIDGET_UNIT_XY_MATRIX,
-                                                                           rgb_value);
+    UNITRGBTRIPLE    rgb_value  = UnitHSVTripleToUnitRGBTriple(object->color);
+    UNITPOINT        unit_point = Multiply2x3MatrixByUnitRGBTriple(UNITRGB_TO_WIDGET_UNIT_XY_MATRIX,
+                                                                   rgb_value);
+    WidgetUnitCoords unit_coords = { .x = unit_point.x, .y = unit_point.y };
 
-    return InternalColorHexagonState_WidgetUnitCoordsToWidgetXYCoords(object, { .x = widget_unit_coords.x, .y = widget_unit_coords.y } );
+    return InternalColorHexagonState_WidgetUnitCoordsToWidgetXYCoords(object, unit_coords );
 }
 
-static WidgetUnitCoords InternalColorHexagonState_WidgetXYCoordsToUnitWidgetCoords(const struct InternalColorHexagonState *object, POINT coords)
+static WidgetUnitCoords InternalColorHexagonState_WidgetXYCoordsToUnitWidgetCoords(const InternalColorHexagonState *object, POINT coords)
 {
     assert(object);
 
     FLOAT unit_x = (FLOAT)(coords.x - object->center.x) / (FLOAT)object->tri_width;
     FLOAT unit_y = (FLOAT)(coords.y - object->center.y) / (FLOAT)object->tri_height;
+    WidgetUnitCoords unit_coords = { .x = Clamp(unit_x, -1.0f, 1.0f), .y = Clamp(unit_y, -1.0f, 1.0f) };
 
-    return { Clamp(unit_x, -1.0f, 1.0f), Clamp(unit_y, -1.0f, 1.0f) };
+    return unit_coords;
 }
 
-static UNITRGBTRIPLE InternalColorHexagonState_WidgetUnitCoordsToRGBUnitVectorPercentagesAtMaxHSVValue(const struct InternalColorHexagonState *object, WidgetUnitCoords coords)
+static UNITRGBTRIPLE InternalColorHexagonState_WidgetUnitCoordsToRGBUnitVectorPercentagesAtMaxHSVValue(const InternalColorHexagonState *object, WidgetUnitCoords coords)
 {
     assert( WidgetUnitCoords_IsNormalized(coords) );
 
@@ -424,16 +449,16 @@ static UNITRGBTRIPLE InternalColorHexagonState_WidgetUnitCoordsToRGBUnitVectorPe
     FLOAT qg = -coords.x / 3.0f - coords.y / 2.0f;
     FLOAT qb = -coords.x / 3.0f + coords.y / 2.0f;
 
-    FLOAT w = 1.0f - UnitRGBTripleMaxComponent( { .red = qr, .green = qg, .blue = qb } );
+    FLOAT w = 1.0f - UnitRGBTripleMaxComponent( ConstructUnitRGBTripleFromFloats(qr, qg, qb) );
 
     FLOAT r = qr + w;
     FLOAT g = qg + w;
     FLOAT b = qb + w;
 
-    return { .red = r, .green = g, .blue = b };
+    return ConstructUnitRGBTripleFromFloats( r, g, b );
 }
 
-static UNITHSVTRIPLE InternalColorHexagonState_WidgetXYCoordsToUnitHSVTriple(const struct InternalColorHexagonState *object, POINT point)
+static UNITHSVTRIPLE InternalColorHexagonState_WidgetXYCoordsToUnitHSVTriple(const InternalColorHexagonState *object, POINT point)
 {
     assert(object);
 
@@ -466,7 +491,7 @@ static void OnSize(HWND hwnd, UINT state, int width, int height)
     if ( pState )
     {
         InternalColorHexagonState_SetSize(pState, width, height);
-        InvalidateRect(hwnd, nullptr, TRUE); // We don't draw here.  We just change the size and then invalidate the window to force a repaint.
+        InvalidateRect(hwnd, NULL, TRUE); // We don't draw here.  We just change the size and then invalidate the window to force a repaint.
     }
 }
 
@@ -493,8 +518,9 @@ static void ColorHexagonHandleMouseLButtonDown(HWND hWnd, int xPos, int yPos, In
 
     // Implementation for handling mouse down event
     pState->we_are_tracking_mouse = TRUE;
+    POINT coords = { .x = xPos, .y = yPos };
 
-    UNITHSVTRIPLE hsvValue = InternalColorHexagonState_WidgetXYCoordsToUnitHSVTriple(pState, { .x = xPos, .y = yPos } );
+    UNITHSVTRIPLE hsvValue = InternalColorHexagonState_WidgetXYCoordsToUnitHSVTriple(pState, coords);
 
     ColorHexagonSetColor(hWnd, hsvValue);
 }
@@ -514,7 +540,8 @@ static void ColorHexagonHandleMouseMove(HWND hWnd, int xPos, int yPos, InternalC
     // Implementation for handling mouse down event
     if ( pState->we_are_tracking_mouse )
     {
-        UNITHSVTRIPLE hsvValue = InternalColorHexagonState_WidgetXYCoordsToUnitHSVTriple(pState, { .x = xPos, .y = yPos } );
+        POINT coords = { .x = xPos, .y = yPos };
+        UNITHSVTRIPLE hsvValue = InternalColorHexagonState_WidgetXYCoordsToUnitHSVTriple(pState, coords);
 
         ColorHexagonSetColor(hWnd, hsvValue);
     }
@@ -611,7 +638,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                 if ( pState )
                 {
                     pState->color = *pColor;
-                    InvalidateRect(hWnd, nullptr, TRUE); // Force a repaint with the new color
+                    InvalidateRect(hWnd, NULL, TRUE); // Force a repaint with the new color
                 }
             }
         }
@@ -717,7 +744,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
         {
             InternalColorHexagonState *pState = (InternalColorHexagonState *)GetWindowLongPtr(hWnd, GWLP_USERDATA);
 
-            // It's OK to delete nullptr, so we don't need to check if pState is nullptr before deleting it.
+            // It's OK to delete NULL, so we don't need to check if pState is NULL before deleting it.
             DeleteInternalColorHexagonState(pState);
             SetWindowLongPtr(hWnd, GWLP_USERDATA, 0);
         }
@@ -728,11 +755,9 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
     return 0;
 }
 
-extern "C" {
-
 ATOM ColorHexagonRegisterClass(HINSTANCE hInstance)
 {
-    WNDCLASSEXW wcex = {};
+    WNDCLASSEXW wcex = { };
 
     wcex.cbSize = sizeof(WNDCLASSEX);
 
@@ -761,6 +786,4 @@ UNITHSVTRIPLE ColorHexagonGetColor(HWND hwnd)
 
     SendMessage(hwnd, CHM_GETCOLOR, 0, (LPARAM)&color);
     return color;
-}
-
 }

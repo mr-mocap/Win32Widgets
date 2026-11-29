@@ -72,7 +72,11 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\Win32Widgets\Color.c" />
-    <ClCompile Include="ColorTests.cpp" />
+    <ClCompile Include="ColorTests.cpp">
+      <LanguageStandard_C Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">stdc17</LanguageStandard_C>
+      <LanguageStandard Condition="'$(Configuration)|$(Platform)'=='Release|x64'">stdcpp23</LanguageStandard>
+      <LanguageStandard_C Condition="'$(Configuration)|$(Platform)'=='Release|x64'">stdc17</LanguageStandard_C>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\Win32Widgets\Color.h" />
