@@ -604,6 +604,8 @@ static void ColorHexagonHandleMouseLButtonDown(HWND hWnd, int xPos, int yPos, In
 
     // Implementation for handling mouse down event
     pState->we_are_tracking_mouse = TRUE;
+    SetCapture(hWnd); // We want to be sure to catch the LButtonUp event
+
     POINT coords = { .x = xPos, .y = yPos };
 
     UNITHSVTRIPLE hsvValue = InternalColorHexagonState_WidgetXYCoordsToUnitHSVTriple(pState, coords);
@@ -617,6 +619,8 @@ static void ColorHexagonHandleMouseLButtonUp(HWND hWnd, int xPos, int yPos, Inte
 
     // Implementation for handling mouse down event
     pState->we_are_tracking_mouse = FALSE;
+    if ( GetCapture() == hWnd ) // If WE have captured the mouse, then release it
+        ReleaseCapture();
 }
 
 static void ColorHexagonHandleMouseMove(HWND hWnd, int xPos, int yPos, InternalColorHexagonState *pState)
