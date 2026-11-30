@@ -1,8 +1,6 @@
 #pragma once
 
 #include <windows.h>
-#include <wingdi.h>
-#include <windef.h>
 
 /** @file
  *
