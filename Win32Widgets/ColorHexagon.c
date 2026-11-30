@@ -116,7 +116,7 @@ static void ConstructInternalColorHexagonState(InternalColorHexagonState *object
     {
         // ASSUME: White is the default color
         assert(object->color.hue == 0.0f);
-        assert(object->color.saturation == 0.0f);
+        assert(object->color.saturation == 1.0f);
         assert(object->color.value == 1.0f);
 
         // Red
