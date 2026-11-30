@@ -122,9 +122,11 @@ typedef struct tagInternalColorHexagonState
     LONG          tri_width;
     LONG          tri_height;
     BOOL          we_are_tracking_mouse;
+    HDC           hdcMem;
+    HBITMAP       offscreen_bitmap;
 } InternalColorHexagonState;
 
-static void ConstructInternalColorHexagonState(InternalColorHexagonState *object)
+static void ConstructInternalColorHexagonState(InternalColorHexagonState *object, HWND hWnd, LPCREATESTRUCT create_struct)
 {
     assert(object);
 
@@ -202,18 +204,42 @@ static void ConstructInternalColorHexagonState(InternalColorHexagonState *object
     object->tri_height = 0;
 
     object->we_are_tracking_mouse = FALSE;
+
+    {
+        HDC hdc = GetDC(hWnd);
+        HDC hdcMem = CreateCompatibleDC(hdc); // Use DeleteDC() on this for cleanup
+
+        object->hdcMem = hdcMem;
+        object->offscreen_bitmap = CreateCompatibleBitmap(hdc, create_struct->cx, create_struct->cy);
+
+        // No need to erase the new bitmap.  That will be done when actually PAINTing.
+
+        ReleaseDC(hWnd, hdc);
+    }
 }
 
 static void DestructInternalColorHexagonState(InternalColorHexagonState *object)
 {
     assert(object);
+
+    BOOL deleted;
+
+    deleted = DeleteObject(object->offscreen_bitmap);
+    object->offscreen_bitmap = 0;
+
+    // What do we do if the bitmap isn't deleted?
+
+    deleted = DeleteDC(object->hdcMem);
+    object->hdcMem = 0;
+
+    // What do we do if the DC isn't deleted?
 }
 
-static InternalColorHexagonState *NewInternalColorHexagonState()
+static InternalColorHexagonState *NewInternalColorHexagonState(HWND hWnd, LPCREATESTRUCT create_struct)
 {
     InternalColorHexagonState *internal_state = (InternalColorHexagonState *)malloc( sizeof(InternalColorHexagonState) );
 
-    ConstructInternalColorHexagonState(internal_state);
+    ConstructInternalColorHexagonState(internal_state, hWnd, create_struct);
     return internal_state;
 }
 
@@ -224,7 +250,7 @@ static void DeleteInternalColorHexagonState(InternalColorHexagonState *object)
 }
 
 // Methods
-void InternalColorHexagonState_SetSize(InternalColorHexagonState *object, int width, int height)
+void InternalColorHexagonState_SetSize(InternalColorHexagonState *object, int width, int height, HWND hWnd)
 {
     assert(object);
 
@@ -298,6 +324,18 @@ void InternalColorHexagonState_SetSize(InternalColorHexagonState *object, int wi
     object->vertex[6].Green = 0xFFFF;
     object->vertex[6].Blue = 0xFFFF;
     object->vertex[6].Alpha = 0x0000;
+
+    // Recreate the offscreen bitmap
+    DeleteObject(object->offscreen_bitmap); // First, destroy the old bitmap and memory device context
+
+    // Now recreate it...
+    {
+        HDC hdc = GetDC(hWnd);
+
+        object->offscreen_bitmap = CreateCompatibleBitmap(hdc, width, height);
+
+        ReleaseDC(hWnd, hdc);
+    }
 }
 
 static POINT InternalColorHexagonState_WidgetUnitCoordsToWidgetXYCoords(const InternalColorHexagonState *object, WidgetUnitCoords coords)
@@ -473,7 +511,7 @@ static UNITHSVTRIPLE InternalColorHexagonState_WidgetXYCoordsToUnitHSVTriple(con
 
 const LPCWSTR ColorHexagonClassName = _TEXT("ColorHexagon");
 
-static void OnSize(HWND hwnd, UINT state, int width, int height)
+static void OnSize(HWND hWnd, UINT state, int width, int height)
 {
     // Debug printing the size change
     {
@@ -486,16 +524,27 @@ static void OnSize(HWND hwnd, UINT state, int width, int height)
         OutputDebugString(buffer);
     }
 
-    InternalColorHexagonState *pState = RETRIEVE_USER_DATA(hwnd);
+    InternalColorHexagonState *pState = RETRIEVE_USER_DATA(hWnd);
 
     if ( pState )
     {
-        InternalColorHexagonState_SetSize(pState, width, height);
-        InvalidateRect(hwnd, NULL, TRUE); // We don't draw here.  We just change the size and then invalidate the window to force a repaint.
+        InternalColorHexagonState_SetSize(pState, width, height, hWnd);
+        InvalidateRect(hWnd, NULL, TRUE); // We don't draw here.  We just change the size and then invalidate the window to force a repaint.
     }
 }
 
-static void DrawColorIndicator(HDC hdc, InternalColorHexagonState *pState)
+static void ColorHexagonNotifyValueChanged(HWND hWnd)
+{
+    NMHDR hdr = {
+        .hwndFrom = hWnd,
+        .idFrom = GetDlgCtrlID(hWnd),
+        .code = CHM_VALUECHANGED
+    };
+
+    SendMessage( GetParent(hWnd), WM_NOTIFY, hdr.idFrom, (LPARAM)&hdr);
+}
+
+static void ColorHexagonDrawColorIndicator(HDC hdc, InternalColorHexagonState *pState)
 {
     assert(pState);
 
@@ -511,6 +560,54 @@ static void DrawColorIndicator(HDC hdc, InternalColorHexagonState *pState)
             indicator_from_center.y + radius);
     SelectObject(hdc, oldBrush);
 }
+
+ColorHexagonPaint(HWND hWnd, LPPAINTSTRUCT lpPS, InternalColorHexagonState *pState)
+{
+    RECT    window_rect;
+    HDC     hdcMem;
+    HBITMAP hbmMem, hbmOld;
+
+    GetClientRect(hWnd, &window_rect);
+
+    hdcMem = pState->hdcMem;
+    hbmMem = pState->offscreen_bitmap;
+    hbmOld = SelectObject(hdcMem, hbmMem);
+
+    // Erase the background
+    {
+        HBRUSH  hbrBkGnd;
+
+        hbrBkGnd = CreateSolidBrush( GetSysColor(COLOR_WINDOW) );
+        FillRect(hdcMem, &window_rect, hbrBkGnd);
+        DeleteObject(hbrBkGnd);
+    }
+
+    // Render the image into the offscreen DC
+    {
+        SetBkMode(hdcMem, TRANSPARENT);
+
+        // Use the state to draw the hexagon
+        GradientFill(hdcMem, (PTRIVERTEX)&(pState->vertex), 7, (PVOID)HexagonTriangles, 6, GRADIENT_FILL_TRIANGLE);
+
+        // Draw the color indicator based on the current HSV color
+        ColorHexagonDrawColorIndicator(hdcMem, pState);
+    }
+
+    // Blt the changes to the screen DC
+    BitBlt(lpPS->hdc,
+           window_rect.left,
+           window_rect.top,
+           window_rect.right  - window_rect.left,
+           window_rect.bottom - window_rect.top,
+           hdcMem,
+           0,
+           0,
+           SRCCOPY);
+
+    // Done with off-screen bitmap and DC, so reselect the previous DC
+    SelectObject(hdcMem, hbmOld);
+}
+
 
 static void ColorHexagonHandleMouseLButtonDown(HWND hWnd, int xPos, int yPos, InternalColorHexagonState *pState)
 {
@@ -564,7 +661,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
         }
         // Store any widget state needed here (i.e. SetWindowLongPtr for user data) if necessary
         {
-            InternalColorHexagonState *pState = NewInternalColorHexagonState();
+            InternalColorHexagonState *pState = NewInternalColorHexagonState(hWnd, (LPCREATESTRUCT)lParam);
 
             SetWindowLongPtr(hWnd, GWLP_USERDATA, (LONG_PTR)pState);
         }
@@ -589,6 +686,9 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
             OnSize(hWnd, (UINT)wParam, width, height);
         }
         break;
+    case WM_ERASEBKGND:
+        return (LRESULT)1; // Say we handled it (will be handled in the WM_PAINT via Double-Buffering
+        break;
     case WM_PAINT:
         {
             _TCHAR buffer[64];
@@ -601,18 +701,15 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
         }
         {
             InternalColorHexagonState *pState = RETRIEVE_USER_DATA(hWnd);
-            PAINTSTRUCT ps;
-            HDC hdc = BeginPaint(hWnd, &ps);
 
             if ( pState )
             {
-                // Use the state to draw the hexagon
-                GradientFill(hdc, (PTRIVERTEX)&(pState->vertex), 7, (PVOID)HexagonTriangles, 6, GRADIENT_FILL_TRIANGLE);
+                PAINTSTRUCT ps;
 
-                // Draw the color indicator based on the current HSV color
-                DrawColorIndicator(hdc, pState);
+                BeginPaint(hWnd, &ps);
+                ColorHexagonPaint(hWnd, &ps, pState);
+                EndPaint(hWnd, &ps);
             }
-            EndPaint(hWnd, &ps);
         }
         break;
     case CHM_SETCOLOR:
@@ -639,6 +736,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                 {
                     pState->color = *pColor;
                     InvalidateRect(hWnd, NULL, TRUE); // Force a repaint with the new color
+                    ColorHexagonNotifyValueChanged(hWnd);
                 }
             }
         }
@@ -729,6 +827,56 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                 OutputDebugString(buffer);
             }
             ColorHexagonHandleMouseLButtonUp(hWnd, xPos, yPos, pState);
+        }
+        break;
+    case WM_ACTIVATE:
+        {
+            InternalColorHexagonState *pState = RETRIEVE_USER_DATA(hWnd);
+            int state = GET_WM_ACTIVATE_STATE(wParam, lParam);
+
+            {
+                _TCHAR state_buffer[16];
+
+                switch ( state )
+                {
+                case WA_ACTIVE:
+                    _sntprintf_s(state_buffer,
+                                 _countof(state_buffer),
+                                 _TRUNCATE,
+                                 _TEXT("WA_ACTIVE"));
+                    break;
+                case WA_CLICKACTIVE:
+                    _sntprintf_s(state_buffer,
+                                 _countof(state_buffer),
+                                 _TRUNCATE,
+                                 _TEXT("WA_CLICKACTIVE"));
+                    break;
+                case WA_INACTIVE:
+                    _sntprintf_s(state_buffer,
+                                 _countof(state_buffer),
+                                 _TRUNCATE,
+                                 _TEXT("WA_INACTIVE"));
+                    break;
+                default:
+                    _sntprintf_s(state_buffer,
+                                 _countof(state_buffer),
+                                 _TRUNCATE,
+                                 _TEXT("NOT DEFINED"));
+                    break;
+                }
+
+                _TCHAR buffer[64];
+
+                _sntprintf_s(buffer,
+                             _countof(buffer),
+                             _TRUNCATE,
+                             _TEXT("%s: WM_ACTIVATE { New State: %s }\n"),
+                             ColorHexagonClassName,
+                             state_buffer);
+                OutputDebugString(buffer);
+            }
+            if ( (state == WA_INACTIVE) && pState->we_are_tracking_mouse )
+                pState->we_are_tracking_mouse = FALSE;
         }
         break;
     case WM_DESTROY:
