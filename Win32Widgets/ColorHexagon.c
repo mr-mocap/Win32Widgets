@@ -10,6 +10,14 @@
 #define OUTPUT_DEBUG_INFO 1
 #define RETRIEVE_USER_DATA(hwnd) ((InternalColorHexagonState *)GetWindowLongPtr(hwnd, GWLP_USERDATA))
 
+#define PI         3.141592653589793f
+#define SQRT_2     1.4142135623730951f
+#define SQRT_3     1.7320508075688772f
+#define INV_SQRT_2 0.7071067811865475f
+#define INV_SQRT_3 0.5773502691896257f
+#define TWO_PI     6.2831853071795865f
+#define SQRT_3_OVER_2 0.8660254037844386f
+
 
 // For GradientFill
 #pragma comment(lib, "Msimg32")
@@ -36,20 +44,20 @@ typedef struct tagWidgetUnitCoords
     FLOAT y;
 } WidgetUnitCoords;
 
-static BOOL WidgetUnitCoords_IsNormalized(WidgetUnitCoords object)
+typedef struct tagInternalColorHexagonState
 {
-    return (object.x >= -1.0f && object.x <= 1.0f) &&
-           (object.y >= -1.0f && object.y <= 1.0f);
-}
+    UNITHSVTRIPLE color;
+    TRIVERTEX     vertex[7];
+    POINT         center;
+    LONG          tri_width;
+    LONG          tri_height;
+    BOOL          we_are_tracking_mouse;
+    HDC           hdcMem;
+    HBITMAP       offscreen_bitmap;
+} InternalColorHexagonState;
 
-#define PI         3.141592653589793f
-#define SQRT_2     1.4142135623730951f
-#define SQRT_3     1.7320508075688772f
-#define INV_SQRT_2 0.7071067811865475f
-#define INV_SQRT_3 0.5773502691896257f
-#define TWO_PI     6.2831853071795865f
-
-#define SQRT_3_OVER_2 0.8660254037844386f
+// Function Declarations
+void ColorHexagonRenderToOffscreen(HWND , InternalColorHexagonState *);
 
 // We note that given the defined matrix, then:
 // x = r - 1/2 * g - 1/2 * b
@@ -69,6 +77,12 @@ const GRADIENT_TRIANGLE HexagonTriangles[6] = {
     { 5, 0, 6 }
 };
 
+static BOOL WidgetUnitCoords_IsNormalized(WidgetUnitCoords object)
+{
+    return (object.x >= -1.0f && object.x <= 1.0f) &&
+           (object.y >= -1.0f && object.y <= 1.0f);
+}
+
 static FLOAT Clamp(FLOAT input, FLOAT lower_bound, FLOAT upper_bound)
 {
     return fminf( fmaxf(input, lower_bound), upper_bound );
@@ -85,23 +99,6 @@ static POINTF Multiply2x3MatrixByUnitRGBTriple(Matrix2x3F left_matrix, UNITRGBTR
     return retval;
 }
 
-static FLOAT DotProduct(POINT our_vector, POINT reference_vector)
-{
-    return (FLOAT)(our_vector.x * reference_vector.x + our_vector.y * reference_vector.y);
-}
-
-typedef struct tagInternalColorHexagonState
-{
-    UNITHSVTRIPLE color;
-    TRIVERTEX     vertex[7];
-    POINT         center;
-    LONG          tri_width;
-    LONG          tri_height;
-    BOOL          we_are_tracking_mouse;
-    HDC           hdcMem;
-    HBITMAP       offscreen_bitmap;
-} InternalColorHexagonState;
-
 static void ConstructInternalColorHexagonState(InternalColorHexagonState *object, HWND hWnd, LPCREATESTRUCT create_struct)
 {
     assert(object);
@@ -109,14 +106,14 @@ static void ConstructInternalColorHexagonState(InternalColorHexagonState *object
     {
         // White
         object->color.hue = 0.0f;
-        object->color.saturation = 1.0f;
+        object->color.saturation = 0.0f;
         object->color.value = 1.0f;
     }
 
     {
         // ASSUME: White is the default color
         assert(object->color.hue == 0.0f);
-        assert(object->color.saturation == 1.0f);
+        assert(object->color.saturation == 0.0f);
         assert(object->color.value == 1.0f);
 
         // Red
@@ -289,6 +286,8 @@ void InternalColorHexagonState_SetSize(InternalColorHexagonState *object, int wi
 
         ReleaseDC(hWnd, hdc);
     }
+
+    ColorHexagonRenderToOffscreen(hWnd, object);
 }
 
 static POINT InternalColorHexagonState_WidgetUnitCoordsToWidgetXYCoords(const InternalColorHexagonState *object, WidgetUnitCoords coords)
@@ -483,7 +482,11 @@ static void OnSize(HWND hWnd, UINT state, int width, int height)
     if ( pState )
     {
         InternalColorHexagonState_SetSize(pState, width, height, hWnd);
-        InvalidateRect(hWnd, NULL, TRUE); // We don't draw here.  We just change the size and then invalidate the window to force a repaint.
+
+        // We don't draw here.
+        // We just change the size and then invalidate the window
+        // to force a repaint.
+        InvalidateRect(hWnd, NULL, TRUE);
     }
 }
 
@@ -510,68 +513,77 @@ static void ColorHexagonNotifyValueChanged(HWND hWnd)
     SendMessage( GetParent(hWnd), WM_NOTIFY, hdr.idFrom, (LPARAM)&hdr);
 }
 
-static void ColorHexagonDrawColorIndicator(HDC hdc, InternalColorHexagonState *pState)
+static void ColorHexagonDrawColorIndicator(InternalColorHexagonState *pState)
 {
     assert(pState);
 
     const LONG radius = 5; // Radius of the indicator circle
 
-    POINT indicator_from_center = InternalColorHexagonState_ColorValueToWidgetXYCoords(pState);
-    HGDIOBJ oldBrush = SelectObject(hdc, GetStockObject(WHITE_BRUSH));
+    POINT   indicator_in_window_coords = InternalColorHexagonState_ColorValueToWidgetXYCoords(pState);
+    HGDIOBJ oldBrush                   = SelectObject(pState->hdcMem, GetStockObject(WHITE_BRUSH));
 
-    Ellipse(hdc,
-            indicator_from_center.x - radius,
-            indicator_from_center.y - radius,
-            indicator_from_center.x + radius,
-            indicator_from_center.y + radius);
-    SelectObject(hdc, oldBrush);
+    Ellipse(pState->hdcMem,
+            indicator_in_window_coords.x - radius,
+            indicator_in_window_coords.y - radius,
+            indicator_in_window_coords.x + radius,
+            indicator_in_window_coords.y + radius);
+    SelectObject(pState->hdcMem, oldBrush);
 }
 
-ColorHexagonPaint(HWND hWnd, LPPAINTSTRUCT lpPS, InternalColorHexagonState *pState)
+static void ColorHexagonRenderToOffscreen(HWND hWnd, InternalColorHexagonState *pState)
 {
+    assert(pState);
+
     RECT    window_rect;
-    HDC     hdcMem;
-    HBITMAP hbmMem, hbmOld;
+    HGDIOBJ oldBrush = SelectObject(pState->hdcMem, pState->offscreen_bitmap);
 
     GetClientRect(hWnd, &window_rect);
 
-    hdcMem = pState->hdcMem;
-    hbmMem = pState->offscreen_bitmap;
-    hbmOld = SelectObject(hdcMem, hbmMem);
-
-    // Erase the background
+    // Erase the background of the window
     {
         HBRUSH  hbrBkGnd;
 
         hbrBkGnd = CreateSolidBrush( GetSysColor(COLOR_WINDOW) );
-        FillRect(hdcMem, &window_rect, hbrBkGnd);
+        FillRect(pState->hdcMem, &window_rect, hbrBkGnd);
         DeleteObject(hbrBkGnd);
     }
 
-    // Render the image into the offscreen DC
+    // Render the hexagon
     {
-        SetBkMode(hdcMem, TRANSPARENT);
+        SetBkMode(pState->hdcMem, TRANSPARENT);
 
         // Use the state to draw the hexagon
-        GradientFill(hdcMem, (PTRIVERTEX)&(pState->vertex), 7, (PVOID)HexagonTriangles, 6, GRADIENT_FILL_TRIANGLE);
+        GradientFill(pState->hdcMem, (PTRIVERTEX)&(pState->vertex), 7, (PVOID)HexagonTriangles, 6, GRADIENT_FILL_TRIANGLE);
 
         // Draw the color indicator based on the current HSV color
-        ColorHexagonDrawColorIndicator(hdcMem, pState);
+        ColorHexagonDrawColorIndicator(pState);
     }
+    SelectObject(pState->hdcMem, oldBrush);
+}
+
+ColorHexagonPaint(HWND hWnd, LPPAINTSTRUCT lpPS, InternalColorHexagonState *pState)
+{
+    // PAINTing means that we just copy the offscreen image to the visible window.
+    //
+    // NOTE: The actual underlying image is generated elsewhere.
+
+    assert(pState);
+
+    HBITMAP hbmOld = SelectObject(pState->hdcMem, pState->offscreen_bitmap);
 
     // Blt the changes to the screen DC
     BitBlt(lpPS->hdc,
-           window_rect.left,
-           window_rect.top,
-           window_rect.right  - window_rect.left,
-           window_rect.bottom - window_rect.top,
-           hdcMem,
+           lpPS->rcPaint.left,
+           lpPS->rcPaint.top,
+           lpPS->rcPaint.right  - lpPS->rcPaint.left,
+           lpPS->rcPaint.bottom - lpPS->rcPaint.top,
+           pState->hdcMem,
            0,
            0,
            SRCCOPY);
 
     // Done with off-screen bitmap and DC, so reselect the previous DC
-    SelectObject(hdcMem, hbmOld);
+    SelectObject(pState->hdcMem, hbmOld);
 }
 
 
@@ -620,8 +632,6 @@ static void ColorHexagonRecomputeVertexColors(InternalColorHexagonState *pState,
     assert(pColor);
     assert(IsValidUnitHSVTriple(*pColor));
 
-    pState->color = *pColor;
-
     // Red
     pState->vertex[0].Red   = (COLOR16)(0xFFFF * pColor->value);
     pState->vertex[0].Green = (COLOR16)(0x0000 * pColor->value);
@@ -656,6 +666,17 @@ static void ColorHexagonRecomputeVertexColors(InternalColorHexagonState *pState,
     pState->vertex[6].Red   = (COLOR16)(0xFFFF * pColor->value);
     pState->vertex[6].Green = (COLOR16)(0xFFFF * pColor->value);
     pState->vertex[6].Blue  = (COLOR16)(0xFFFF * pColor->value);
+}
+
+static void OnPaint(HWND hWnd, InternalColorHexagonState *pState)
+{
+    PAINTSTRUCT ps;
+
+    BeginPaint(hWnd, &ps);
+
+    ColorHexagonPaint(hWnd, &ps, pState);
+
+    EndPaint(hWnd, &ps);
 }
 
 static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
@@ -722,13 +743,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
             InternalColorHexagonState *pState = RETRIEVE_USER_DATA(hWnd);
 
             if ( pState )
-            {
-                PAINTSTRUCT ps;
-
-                BeginPaint(hWnd, &ps);
-                ColorHexagonPaint(hWnd, &ps, pState);
-                EndPaint(hWnd, &ps);
-            }
+                OnPaint(hWnd, pState);
         }
         break;
     case CHM_SETCOLOR:
@@ -755,7 +770,35 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
 
                 if ( pState )
                 {
-                    ColorHexagonRecomputeVertexColors(pState, pColor);
+                    FLOAT old_value = pState->color.value;
+
+                    pState->color.hue        = pColor->hue;
+                    pState->color.saturation = pColor->saturation;
+                    pState->color.value      = pColor->value;
+
+                    if ( old_value != pColor->value )
+                    {
+#if OUTPUT_DEBUG_INFO
+                        {
+                            _TCHAR buffer[128];
+
+                            _sntprintf_s(buffer,
+                                         _countof(buffer),
+                                         _TRUNCATE,
+                                         _TEXT("%s: CHM_SETCOLOR - Recomputing Hexagon Color because the Value has changed\n"),
+                                         ColorHexagonClassName);
+                            OutputDebugString(buffer);
+                        }
+#endif
+                        ColorHexagonRecomputeVertexColors(pState, pColor);
+                    }
+
+                    // Regenerate the buffered image.
+                    //
+                    // We MUST do this since the current color indicator might be different
+                    // from what it was previously.
+                    ColorHexagonRenderToOffscreen(hWnd, pState);
+
                     InvalidateRect(hWnd, NULL, TRUE); // Force a repaint with the new color
                     ColorHexagonNotifyValueChanged(hWnd);
                 }
