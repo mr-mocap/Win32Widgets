@@ -12,12 +12,12 @@ extern "C" {
 
 extern const LPCWSTR ColorHexagonClassName;
 
-ATOM ColorHexagonRegisterClass(HINSTANCE hInstance);
+ATOM ColorHexagonGDIRegisterClass(HINSTANCE hInstance);
 
-BOOL ColorHexagonUnregisterClass(HINSTANCE hInstance);
+BOOL ColorHexagonGDIUnregisterClass(HINSTANCE hInstance);
 
-void          ColorHexagonSetColor(HWND hwnd, UNITHSVTRIPLE color);
-UNITHSVTRIPLE ColorHexagonGetColor(HWND hwnd);
+void          ColorHexagonGDISetColor(HWND hwnd, UNITHSVTRIPLE color);
+UNITHSVTRIPLE ColorHexagonGDIGetColor(HWND hwnd);
 
 #ifdef __cplusplus
 }

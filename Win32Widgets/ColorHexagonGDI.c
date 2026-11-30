@@ -1,4 +1,4 @@
-#include "ColorHexagon.h"
+#include "ColorHexagonGDI.h"
 #include <windowsx.h>
 #include <tchar.h>
 #include <stdio.h>
@@ -600,7 +600,7 @@ static void ColorHexagonHandleMouseLButtonDown(HWND hWnd, int xPos, int yPos, In
 
     UNITHSVTRIPLE hsvValue = InternalColorHexagonState_WidgetXYCoordsToUnitHSVTriple(pState, coords);
 
-    ColorHexagonSetColor(hWnd, hsvValue);
+    ColorHexagonGDISetColor(hWnd, hsvValue);
 }
 
 static void ColorHexagonHandleMouseLButtonUp(HWND hWnd, int xPos, int yPos, InternalColorHexagonState *pState)
@@ -623,7 +623,7 @@ static void ColorHexagonHandleMouseMove(HWND hWnd, int xPos, int yPos, InternalC
         POINT coords = { .x = xPos, .y = yPos };
         UNITHSVTRIPLE hsvValue = InternalColorHexagonState_WidgetXYCoordsToUnitHSVTriple(pState, coords);
 
-        ColorHexagonSetColor(hWnd, hsvValue);
+        ColorHexagonGDISetColor(hWnd, hsvValue);
     }
 }
 
@@ -980,7 +980,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
     return 0;
 }
 
-ATOM ColorHexagonRegisterClass(HINSTANCE hInstance)
+ATOM ColorHexagonGDIRegisterClass(HINSTANCE hInstance)
 {
     WNDCLASSEXW wcex = { };
 
@@ -995,17 +995,17 @@ ATOM ColorHexagonRegisterClass(HINSTANCE hInstance)
     return RegisterClassEx(&wcex);
 }
 
-BOOL ColorHexagonUnregisterClass(HINSTANCE hInstance)
+BOOL ColorHexagonGDIUnregisterClass(HINSTANCE hInstance)
 {
     return UnregisterClass(ColorHexagonClassName, hInstance);
 }
 
-void ColorHexagonSetColor(HWND hwnd, UNITHSVTRIPLE color)
+void ColorHexagonGDISetColor(HWND hwnd, UNITHSVTRIPLE color)
 {
     SendMessage(hwnd, CHM_SETCOLOR, 0, (LPARAM)&color);
 }
 
-UNITHSVTRIPLE ColorHexagonGetColor(HWND hwnd)
+UNITHSVTRIPLE ColorHexagonGDIGetColor(HWND hwnd)
 {
     UNITHSVTRIPLE color;
 

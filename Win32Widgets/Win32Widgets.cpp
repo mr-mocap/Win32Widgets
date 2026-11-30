@@ -3,7 +3,7 @@
 
 #include "framework.h"
 #include "Win32Widgets.h"
-#include "ColorHexagon.h"
+#include "ColorHexagonGDI.h"
 
 #define MAX_LOADSTRING 100
 
@@ -34,7 +34,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     LoadStringW(hInstance, IDS_APP_TITLE, szTitle, MAX_LOADSTRING);
     LoadStringW(hInstance, IDC_WIN32WIDGETS, szWindowClass, MAX_LOADSTRING);
     MyRegisterClass(hInstance);
-    ColorHexagonRegisterClass(hInstance);
+    ColorHexagonGDIRegisterClass(hInstance);
 
     // Perform application initialization:
     if (!InitInstance (hInstance, nCmdShow))
@@ -47,7 +47,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     MSG msg;
 
     //ColorHexagonSetColor( hColorHexagonWnd, UnitRGBTripleToUnitHSVTriple( { .red = 1.0f, .green = 0.0f, .blue = 1.0f } ));
-    ColorHexagonSetColor( hColorHexagonWnd, UnitRGBTripleToUnitHSVTriple( { .red = 0.5f, .green = 0.5f, .blue = 0.5f } ));
+    ColorHexagonGDISetColor( hColorHexagonWnd, UnitRGBTripleToUnitHSVTriple( { .red = 0.5f, .green = 0.5f, .blue = 0.5f } ));
 
     // Main message loop:
     while (GetMessage(&msg, nullptr, 0, 0))
