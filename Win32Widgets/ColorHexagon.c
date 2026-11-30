@@ -30,16 +30,6 @@ typedef struct tagMatrix2x3F
     FLOAT m[3][2];
 } Matrix2x3F;
 
-typedef struct tagMatrix3x3F
-{
-    FLOAT m[3][3];
-} Matrix3x3F;
-
-typedef struct tagVector3F
-{
-    FLOAT v[3];
-} Vector3F;
-
 // -1 to 1 range for x and y, with (0,0) being the center of the widget
 typedef struct tagWidgetUnitCoords
 {
@@ -94,20 +84,6 @@ static POINTF Multiply2x3MatrixByUnitRGBTriple(Matrix2x3F left_matrix, UNITRGBTR
                                    .y = scaled_red_column.y + scaled_green_column.y + scaled_blue_column.y };
 
     return retval;
-}
-
-static Vector3F MultiplyMatrixVector(const Matrix3x3F *matrix, const Vector3F *vector)
-{
-    Vector3F result = { 0.0f, 0.0f, 0.0f };
-
-    for ( int row = 0; row < 3; ++row )
-    {
-        for ( int col = 0; col < 3; ++col )
-        {
-            result.v[row] += matrix->m[col][row] * vector->v[col];
-        }
-    }
-    return result;
 }
 
 static FLOAT DotProduct(POINT our_vector, POINT reference_vector)
