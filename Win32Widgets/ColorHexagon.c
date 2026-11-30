@@ -310,7 +310,8 @@ static POINT InternalColorHexagonState_ColorValueToWidgetXYCoords(const Internal
     UNITRGBTRIPLE    rgb_value  = UnitHSVTripleToUnitRGBTriple(object->color);
     UNITPOINT        unit_point = Multiply2x3MatrixByUnitRGBTriple(UNITRGB_TO_WIDGET_UNIT_XY_MATRIX,
                                                                    rgb_value);
-    WidgetUnitCoords unit_coords = { .x = unit_point.x, .y = unit_point.y };
+    FLOAT            inv_value = 1.0f / object->color.value;
+    WidgetUnitCoords unit_coords = { .x = unit_point.x * inv_value, .y = unit_point.y * inv_value };
 
     return InternalColorHexagonState_WidgetUnitCoordsToWidgetXYCoords(object, unit_coords );
 }
