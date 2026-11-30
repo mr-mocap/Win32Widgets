@@ -1,5 +1,4 @@
 #include "ColorHexagon.h"
-#include <wingdi.h>
 #include <windowsx.h>
 #include <tchar.h>
 #include <stdio.h>
