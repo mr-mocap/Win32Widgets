@@ -332,7 +332,7 @@ static UNITRGBTRIPLE InternalColorHexagonState_WidgetUnitCoordsToRGBUnitVectorPe
     assert( WidgetUnitCoords_IsNormalized(coords) );
 
     // Given that:
-    // x = r - 1/2 * g - 1/2 * b
+    // x = r - 1/2 * g - 1/2 * b   (or simply x = r - 0.5 * (g + b) )
     //​ y = b − g
 
     // Specifically, every point along the grey axis:
@@ -360,7 +360,7 @@ static UNITRGBTRIPLE InternalColorHexagonState_WidgetUnitCoordsToRGBUnitVectorPe
     //
     //  Substituting into
     //
-    //  x = r - 1/2 * g - 1/2 * b
+    //  x = r - 1/2 * g - 1/2 * b  (simplified: x = r - 0.5 * (g + b) )
     //
     //  gives
     //
