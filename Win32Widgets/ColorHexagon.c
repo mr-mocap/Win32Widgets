@@ -614,6 +614,50 @@ static void ColorHexagonHandleMouseMove(HWND hWnd, int xPos, int yPos, InternalC
     }
 }
 
+static void ColorHexagonRecomputeVertexColors(InternalColorHexagonState *pState, PUNITHSVTRIPLE pColor)
+{
+    assert(pState);
+    assert(pColor);
+    assert(IsValidUnitHSVTriple(*pColor));
+
+    pState->color = *pColor;
+
+    // Red
+    pState->vertex[0].Red   = (COLOR16)(0xFFFF * pColor->value);
+    pState->vertex[0].Green = (COLOR16)(0x0000 * pColor->value);
+    pState->vertex[0].Blue  = (COLOR16)(0x0000 * pColor->value);
+
+    // Yellow
+    pState->vertex[1].Red   = (COLOR16)(0xFFFF * pColor->value);
+    pState->vertex[1].Green = (COLOR16)(0xFFFF * pColor->value);
+    pState->vertex[1].Blue  = (COLOR16)(0x0000 * pColor->value);
+
+    // Green
+    pState->vertex[2].Red   = (COLOR16)(0x0000 * pColor->value);
+    pState->vertex[2].Green = (COLOR16)(0xFFFF * pColor->value);
+    pState->vertex[2].Blue  = (COLOR16)(0x0000 * pColor->value);
+
+    // Cyan
+    pState->vertex[3].Red   = (COLOR16)(0x0000 * pColor->value);
+    pState->vertex[3].Green = (COLOR16)(0xFFFF * pColor->value);
+    pState->vertex[3].Blue  = (COLOR16)(0xFFFF * pColor->value);
+
+    // Blue
+    pState->vertex[4].Red   = (COLOR16)(0x0000 * pColor->value);
+    pState->vertex[4].Green = (COLOR16)(0x0000 * pColor->value);
+    pState->vertex[4].Blue  = (COLOR16)(0xFFFF * pColor->value);
+
+    // Magenta
+    pState->vertex[5].Red   = (COLOR16)(0xFFFF * pColor->value);
+    pState->vertex[5].Green = (COLOR16)(0x0000 * pColor->value);
+    pState->vertex[5].Blue  = (COLOR16)(0xFFFF * pColor->value);
+
+    // Center (White)
+    pState->vertex[6].Red   = (COLOR16)(0xFFFF * pColor->value);
+    pState->vertex[6].Green = (COLOR16)(0xFFFF * pColor->value);
+    pState->vertex[6].Blue  = (COLOR16)(0xFFFF * pColor->value);
+}
+
 static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
     switch ( message )
@@ -711,7 +755,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
 
                 if ( pState )
                 {
-                    pState->color = *pColor;
+                    ColorHexagonRecomputeVertexColors(pState, pColor);
                     InvalidateRect(hWnd, NULL, TRUE); // Force a repaint with the new color
                     ColorHexagonNotifyValueChanged(hWnd);
                 }
