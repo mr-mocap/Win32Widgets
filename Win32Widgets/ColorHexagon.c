@@ -8,6 +8,7 @@
 #include <math.h>
 
 
+#define OUTPUT_DEBUG_INFO 1
 #define RETRIEVE_USER_DATA(hwnd) ((InternalColorHexagonState *)GetWindowLongPtr(hwnd, GWLP_USERDATA))
 
 
@@ -513,6 +514,7 @@ const LPCWSTR ColorHexagonClassName = _TEXT("ColorHexagon");
 
 static void OnSize(HWND hWnd, UINT state, int width, int height)
 {
+#if OUTPUT_DEBUG_INFO
     // Debug printing the size change
     {
         _TCHAR buffer[64];
@@ -520,10 +522,10 @@ static void OnSize(HWND hWnd, UINT state, int width, int height)
         _sntprintf_s(buffer,
                      _countof(buffer),
                      _TRUNCATE,
-                     _TEXT("%s: OnSize - Width: %d, Height: %d\n"), ColorHexagonClassName, width, height);
+                     _TEXT("%s: WM_SIZE { Width: %d, Height: %d }\n"), ColorHexagonClassName, width, height);
         OutputDebugString(buffer);
     }
-
+#endif
     InternalColorHexagonState *pState = RETRIEVE_USER_DATA(hWnd);
 
     if ( pState )
@@ -535,6 +537,18 @@ static void OnSize(HWND hWnd, UINT state, int width, int height)
 
 static void ColorHexagonNotifyValueChanged(HWND hWnd)
 {
+#if OUTPUT_DEBUG_INFO
+    {
+        _TCHAR buffer[128];
+
+        _sntprintf_s(buffer,
+                     _countof(buffer),
+                     _TRUNCATE,
+                     _TEXT("%s: CHM_VALUECHANGED\n"),
+                     ColorHexagonClassName);
+        OutputDebugString(buffer);
+    }
+#endif
     NMHDR hdr = {
         .hwndFrom = hWnd,
         .idFrom = GetDlgCtrlID(hWnd),
@@ -649,7 +663,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
     switch ( message )
     {
     case WM_CREATE:
-        // Debug Print
+#if OUTPUT_DEBUG_INFO
         {
             _TCHAR buffer[64];
 
@@ -659,6 +673,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                          _TEXT("%s: WM_CREATE\n"), ColorHexagonClassName);
             OutputDebugString(buffer);
         }
+#endif
         // Store any widget state needed here (i.e. SetWindowLongPtr for user data) if necessary
         {
             InternalColorHexagonState *pState = NewInternalColorHexagonState(hWnd, (LPCREATESTRUCT)lParam);
@@ -667,6 +682,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
         }
         break;
     case WM_COMMAND:
+#if OUTPUT_DEBUG_INFO
         {
             _TCHAR buffer[64];
 
@@ -676,6 +692,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                          _TEXT("%s: WM_COMMAND\n"), ColorHexagonClassName);
             OutputDebugString(buffer);
         }
+#endif
         break;
     case WM_SIZE:
         {
@@ -690,6 +707,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
         return (LRESULT)1; // Say we handled it (will be handled in the WM_PAINT via Double-Buffering
         break;
     case WM_PAINT:
+#if OUTPUT_DEBUG_INFO
         {
             _TCHAR buffer[64];
 
@@ -699,6 +717,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                          _TEXT("%s: WM_PAINT\n"), ColorHexagonClassName);
             OutputDebugString(buffer);
         }
+#endif
         {
             InternalColorHexagonState *pState = RETRIEVE_USER_DATA(hWnd);
 
@@ -716,6 +735,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
         {
             PUNITHSVTRIPLE pColor = (PUNITHSVTRIPLE)lParam;
 
+#if OUTPUT_DEBUG_INFO
             {
                 _TCHAR buffer[128];
 
@@ -729,6 +749,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                              pColor->value);
                 OutputDebugString(buffer);
             }
+#endif
             {
                 InternalColorHexagonState *pState = RETRIEVE_USER_DATA(hWnd);
 
@@ -749,6 +770,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
             {
                 *(PUNITHSVTRIPLE)lParam = pState->color;
 
+#if OUTPUT_DEBUG_INFO
                 {
                     _TCHAR buffer[64];
 
@@ -762,6 +784,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                                  pState->color.value);
                     OutputDebugString(buffer);
                 }
+#endif
             }
         }
         break;
@@ -771,6 +794,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
             int xPos = GET_X_LPARAM(lParam);
             int yPos = GET_Y_LPARAM(lParam);
 
+#if OUTPUT_DEBUG_INFO
             {
                 _TCHAR buffer[128];
 
@@ -784,6 +808,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                              pState->we_are_tracking_mouse);
                 OutputDebugString(buffer);
             }
+#endif
             ColorHexagonHandleMouseMove(hWnd, xPos, yPos, pState);
         }
         break;
@@ -793,6 +818,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
             int xPos = GET_X_LPARAM(lParam);
             int yPos = GET_Y_LPARAM(lParam);
 
+#if OUTPUT_DEBUG_INFO
             {
                 _TCHAR buffer[64];
 
@@ -805,6 +831,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                              yPos);
                 OutputDebugString(buffer);
             }
+#endif
             ColorHexagonHandleMouseLButtonDown(hWnd, xPos, yPos, pState);
         }
         break;
@@ -814,6 +841,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
             int xPos = GET_X_LPARAM(lParam);
             int yPos = GET_Y_LPARAM(lParam);
 
+#if OUTPUT_DEBUG_INFO
             {
                 _TCHAR buffer[64];
 
@@ -826,6 +854,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                              yPos);
                 OutputDebugString(buffer);
             }
+#endif
             ColorHexagonHandleMouseLButtonUp(hWnd, xPos, yPos, pState);
         }
         break;
@@ -834,6 +863,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
             InternalColorHexagonState *pState = RETRIEVE_USER_DATA(hWnd);
             int state = GET_WM_ACTIVATE_STATE(wParam, lParam);
 
+#if OUTPUT_DEBUG_INFO
             {
                 _TCHAR state_buffer[16];
 
@@ -875,11 +905,13 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                              state_buffer);
                 OutputDebugString(buffer);
             }
+#endif
             if ( (state == WA_INACTIVE) && pState->we_are_tracking_mouse )
                 pState->we_are_tracking_mouse = FALSE;
         }
         break;
     case WM_DESTROY:
+#if OUTPUT_DEBUG_INFO
         {
             _TCHAR buffer[64];
 
@@ -889,6 +921,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                          _TEXT("%s: WM_DESTROY\n"), ColorHexagonClassName);
             OutputDebugString(buffer);
         }
+#endif
         {
             InternalColorHexagonState *pState = (InternalColorHexagonState *)GetWindowLongPtr(hWnd, GWLP_USERDATA);
 
