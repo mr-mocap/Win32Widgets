@@ -256,55 +256,27 @@ void InternalColorHexagonState_SetSize(InternalColorHexagonState *object, int wi
     // Red
     object->vertex[0].x = object->center.x + object->tri_width;
     object->vertex[0].y = object->center.y;
-    object->vertex[0].Red = 0xFFFF;
-    object->vertex[0].Green = 0x0000;
-    object->vertex[0].Blue = 0x0000;
-    object->vertex[0].Alpha = 0x0000;
 
     object->vertex[1].x = object->center.x + tri_width_2;
     object->vertex[1].y = object->center.y - object->tri_height;
-    object->vertex[1].Red = 0xFFFF;
-    object->vertex[1].Green = 0xFFFF;
-    object->vertex[1].Blue = 0x0000;
-    object->vertex[1].Alpha = 0x0000;
 
     // Green
     object->vertex[2].x = object->center.x - tri_width_2;
     object->vertex[2].y = object->center.y - object->tri_height;
-    object->vertex[2].Red = 0x0000;
-    object->vertex[2].Green = 0xFFFF;
-    object->vertex[2].Blue = 0x0000;
-    object->vertex[2].Alpha = 0x0000;
 
     object->vertex[3].x = object->center.x - object->tri_width;
     object->vertex[3].y = object->center.y;
-    object->vertex[3].Red = 0x0000;
-    object->vertex[3].Green = 0xFFFF;
-    object->vertex[3].Blue = 0xFFFF;
-    object->vertex[3].Alpha = 0x0000;
 
     // Blue
     object->vertex[4].x = object->center.x - tri_width_2;
     object->vertex[4].y = object->center.y + object->tri_height;
-    object->vertex[4].Red = 0x0000;
-    object->vertex[4].Green = 0x0000;
-    object->vertex[4].Blue = 0xFFFF;
-    object->vertex[4].Alpha = 0x0000;
 
     object->vertex[5].x = object->center.x + tri_width_2;
     object->vertex[5].y = object->center.y + object->tri_height;
-    object->vertex[5].Red = 0xFFFF;
-    object->vertex[5].Green = 0x0000;
-    object->vertex[5].Blue = 0xFFFF;
-    object->vertex[5].Alpha = 0x0000;
 
     // Center (White)
     object->vertex[6].x = object->center.x;
     object->vertex[6].y = object->center.y;
-    object->vertex[6].Red = 0xFFFF;
-    object->vertex[6].Green = 0xFFFF;
-    object->vertex[6].Blue = 0xFFFF;
-    object->vertex[6].Alpha = 0x0000;
 
     // Recreate the offscreen bitmap
     DeleteObject(object->offscreen_bitmap); // First, destroy the old bitmap and memory device context
