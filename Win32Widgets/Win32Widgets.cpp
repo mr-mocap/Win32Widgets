@@ -46,7 +46,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
     MSG msg;
 
-    ColorHexagonSetColor( hColorHexagonWnd, UnitRGBTripleToUnitHSVTriple( { .red = 1.0f, .green = 0.0f, .blue = 1.0f } ));
+    //ColorHexagonSetColor( hColorHexagonWnd, UnitRGBTripleToUnitHSVTriple( { .red = 1.0f, .green = 0.0f, .blue = 1.0f } ));
+    ColorHexagonSetColor( hColorHexagonWnd, UnitRGBTripleToUnitHSVTriple( { .red = 0.5f, .green = 0.5f, .blue = 0.5f } ));
 
     // Main message loop:
     while (GetMessage(&msg, nullptr, 0, 0))
