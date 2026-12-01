@@ -7,7 +7,7 @@
 #include <math.h>
 
 
-#define OUTPUT_DEBUG_INFO 1
+#define OUTPUT_DEBUG_INFO !NDEBUG
 #define RETRIEVE_USER_DATA(hwnd) ((InternalColorHexagonState *)GetWindowLongPtr(hwnd, GWLP_USERDATA))
 
 #define PI         3.141592653589793f
