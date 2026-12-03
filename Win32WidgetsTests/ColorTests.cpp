@@ -4,6 +4,8 @@
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
+#define TEST_SELECT_MAIN_HEXAGON_COLOR_TRAIT(traitValue) TEST_METHOD_ATTRIBUTE(L"SelectMainHexagonColor", traitValue)
+
 namespace Win32WidgetsTests
 {
     TEST_CLASS(ColorTests)
@@ -209,6 +211,190 @@ namespace Win32WidgetsTests
             Assert::AreEqual(0.0f, hsv.hue, 0.0001f);
             Assert::AreEqual(1.0f, hsv.saturation, 0.0001f);
             Assert::AreEqual(1.0f, hsv.value, 0.0001f);
+        }
+
+        BEGIN_TEST_METHOD_ATTRIBUTE(ClickingOnHexagonRightSideSetsColorToRed)
+            TEST_OWNER(L"ColorHexagonGDIBehavior")
+            TEST_PRIORITY(1)
+            TEST_SELECT_MAIN_HEXAGON_COLOR_TRAIT(L"Red")
+        END_TEST_METHOD_ATTRIBUTE()
+
+        TEST_METHOD(ClickingOnHexagonRightSideSetsColorToRed)
+        {
+            UNITHSVTRIPLE hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
+
+            // White (default initial color)
+            Assert::AreEqual(0.0f, hsv.hue, 0.0001f);
+            Assert::AreEqual(0.0f, hsv.saturation, 0.0001f);
+            Assert::AreEqual(1.0f, hsv.value, 0.0001f);
+
+            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(100, 50));
+
+            UNITHSVTRIPLE new_hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
+            UNITRGBTRIPLE rgb_value = UnitHSVTripleToUnitRGBTriple(new_hsv);
+
+            // White (default initial color)
+            Assert::AreEqual(1.0f, rgb_value.red, 0.0001f);
+            Assert::AreEqual(0.0f, rgb_value.green, 0.0001f);
+            Assert::AreEqual(0.0f, rgb_value.blue, 0.0001f);
+        }
+
+        BEGIN_TEST_METHOD_ATTRIBUTE(ClickingOnHexagonUpperRightSetsColorToYellow)
+            TEST_OWNER(L"ColorHexagonGDIBehavior")
+            TEST_PRIORITY(1)
+            TEST_SELECT_MAIN_HEXAGON_COLOR_TRAIT(L"Yellow")
+        END_TEST_METHOD_ATTRIBUTE()
+
+        TEST_METHOD(ClickingOnHexagonUpperRightSetsColorToYellow)
+        {
+            UNITHSVTRIPLE hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
+
+            // White (default initial color)
+            Assert::AreEqual(0.0f, hsv.hue, 0.0001f);
+            Assert::AreEqual(0.0f, hsv.saturation, 0.0001f);
+            Assert::AreEqual(1.0f, hsv.value, 0.0001f);
+
+            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(75, 0));
+
+            UNITHSVTRIPLE new_hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
+            UNITRGBTRIPLE rgb_value = UnitHSVTripleToUnitRGBTriple(new_hsv);
+
+            // White (default initial color)
+            Assert::AreEqual(1.0f, rgb_value.red, 0.03f);
+            Assert::AreEqual(1.0f, rgb_value.green, 0.03f);
+            Assert::AreEqual(0.0f, rgb_value.blue, 0.03f);
+        }
+
+        BEGIN_TEST_METHOD_ATTRIBUTE(ClickingOnHexagonUpperLeftSetsColorToGreen)
+            TEST_OWNER(L"ColorHexagonGDIBehavior")
+            TEST_PRIORITY(1)
+            TEST_SELECT_MAIN_HEXAGON_COLOR_TRAIT(L"Green")
+        END_TEST_METHOD_ATTRIBUTE()
+
+        TEST_METHOD(ClickingOnHexagonUpperLeftSetsColorToGreen)
+        {
+            UNITHSVTRIPLE hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
+
+            // White (default initial color)
+            Assert::AreEqual(0.0f, hsv.hue, 0.03f);
+            Assert::AreEqual(0.0f, hsv.saturation, 0.03f);
+            Assert::AreEqual(1.0f, hsv.value, 0.03f);
+
+            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(25, 0));
+
+            UNITHSVTRIPLE new_hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
+            UNITRGBTRIPLE rgb_value = UnitHSVTripleToUnitRGBTriple(new_hsv);
+
+            // White (default initial color)
+            Assert::AreEqual(0.0f, rgb_value.red, 0.03f);
+            Assert::AreEqual(1.0f, rgb_value.green, 0.03f);
+            Assert::AreEqual(0.0f, rgb_value.blue, 0.03f);
+        }
+
+        BEGIN_TEST_METHOD_ATTRIBUTE(ClickingOnHexagonLeftSetsColorToCyan)
+            TEST_OWNER(L"ColorHexagonGDIBehavior")
+            TEST_PRIORITY(1)
+            TEST_SELECT_MAIN_HEXAGON_COLOR_TRAIT(L"Cyan")
+        END_TEST_METHOD_ATTRIBUTE()
+
+        TEST_METHOD(ClickingOnHexagonLeftSetsColorToCyan)
+        {
+            UNITHSVTRIPLE hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
+
+            // White (default initial color)
+            Assert::AreEqual(0.0f, hsv.hue, 0.03f);
+            Assert::AreEqual(0.0f, hsv.saturation, 0.03f);
+            Assert::AreEqual(1.0f, hsv.value, 0.03f);
+
+            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(0, 50));
+
+            UNITHSVTRIPLE new_hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
+            UNITRGBTRIPLE rgb_value = UnitHSVTripleToUnitRGBTriple(new_hsv);
+
+            // White (default initial color)
+            Assert::AreEqual(0.0f, rgb_value.red, 0.03f);
+            Assert::AreEqual(1.0f, rgb_value.green, 0.03f);
+            Assert::AreEqual(1.0f, rgb_value.blue, 0.03f);
+        }
+
+        BEGIN_TEST_METHOD_ATTRIBUTE(ClickingOnHexagonLowwerLeftSetsColorToBlue)
+            TEST_OWNER(L"ColorHexagonGDIBehavior")
+            TEST_PRIORITY(1)
+            TEST_SELECT_MAIN_HEXAGON_COLOR_TRAIT(L"Blue")
+        END_TEST_METHOD_ATTRIBUTE()
+
+        TEST_METHOD(ClickingOnHexagonLowwerLeftSetsColorToBlue)
+        {
+            UNITHSVTRIPLE hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
+
+            // White (default initial color)
+            Assert::AreEqual(0.0f, hsv.hue, 0.03f);
+            Assert::AreEqual(0.0f, hsv.saturation, 0.03f);
+            Assert::AreEqual(1.0f, hsv.value, 0.03f);
+
+            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(25, 100));
+
+            UNITHSVTRIPLE new_hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
+            UNITRGBTRIPLE rgb_value = UnitHSVTripleToUnitRGBTriple(new_hsv);
+
+            // White (default initial color)
+            Assert::AreEqual(0.0f, rgb_value.red, 0.03f);
+            Assert::AreEqual(0.0f, rgb_value.green, 0.03f);
+            Assert::AreEqual(1.0f, rgb_value.blue, 0.03f);
+        }
+
+        BEGIN_TEST_METHOD_ATTRIBUTE(ClickingOnHexagonLowwerRightSetsColorToMagenta)
+            TEST_OWNER(L"ColorHexagonGDIBehavior")
+            TEST_PRIORITY(1)
+            TEST_SELECT_MAIN_HEXAGON_COLOR_TRAIT(L"Magenta")
+        END_TEST_METHOD_ATTRIBUTE()
+
+        TEST_METHOD(ClickingOnHexagonLowwerRightSetsColorToMagenta)
+        {
+            UNITHSVTRIPLE hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
+
+            // White (default initial color)
+            Assert::AreEqual(0.0f, hsv.hue, 0.03f);
+            Assert::AreEqual(0.0f, hsv.saturation, 0.03f);
+            Assert::AreEqual(1.0f, hsv.value, 0.03f);
+
+            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(75, 100));
+
+            UNITHSVTRIPLE new_hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
+            UNITRGBTRIPLE rgb_value = UnitHSVTripleToUnitRGBTriple(new_hsv);
+
+            // White (default initial color)
+            Assert::AreEqual(1.0f, rgb_value.red, 0.03f);
+            Assert::AreEqual(0.0f, rgb_value.green, 0.03f);
+            Assert::AreEqual(1.0f, rgb_value.blue, 0.03f);
+        }
+
+        BEGIN_TEST_METHOD_ATTRIBUTE(ClickingOnCenterSetsColorToWhite)
+            TEST_OWNER(L"ColorHexagonGDIBehavior")
+            TEST_PRIORITY(1)
+            TEST_SELECT_MAIN_HEXAGON_COLOR_TRAIT(L"White")
+        END_TEST_METHOD_ATTRIBUTE()
+
+        TEST_METHOD(ClickingOnCenterSetsColorToWhite)
+        {
+            ColorHexagonGDISetColor( hColorHexagonWnd, UnitRGBTripleToUnitHSVTriple({ 1.0f, 0.0f, 0.0f }) );
+
+            // Set color to red first, then click on the center of the hexagon to set it back to white
+            UNITRGBTRIPLE rgb = UnitHSVTripleToUnitRGBTriple( ColorHexagonGDIGetColor(hColorHexagonWnd) );
+
+            // Make sure color is red before clicking on the center
+            Assert::AreEqual(1.0f, rgb.red, 0.03f);
+            Assert::AreEqual(0.0f, rgb.green, 0.03f);
+            Assert::AreEqual(0.0f, rgb.blue, 0.03f);
+
+            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(50, 50));
+
+            UNITRGBTRIPLE new_rgb = UnitHSVTripleToUnitRGBTriple( ColorHexagonGDIGetColor(hColorHexagonWnd) );
+
+            // Make sure color is white after clicking on the center
+            Assert::AreEqual(1.0f, new_rgb.red, 0.03f);
+            Assert::AreEqual(1.0f, new_rgb.green, 0.03f);
+            Assert::AreEqual(1.0f, new_rgb.blue, 0.03f);
         }
     };
 }
