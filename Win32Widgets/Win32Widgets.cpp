@@ -2,8 +2,7 @@
 //
 
 #include "framework.h"
-#include "Win32Widgets.h"
-#include "ColorHexagonGDI.h"
+#include <Win32Widgets/ColorHexagonGDI.h>
 
 #define MAX_LOADSTRING 100
 
@@ -124,7 +123,7 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
    // Create the ColorHexagon window
    {
        HWND hColorHexagonWnd = CreateWindow(
-                                   ColorHexagonClassName,
+                                   ColorHexagonGDIClassName,
                                    _TEXT("Color Hexagon"),
                                    WS_CHILD | WS_VISIBLE,
                                    0,

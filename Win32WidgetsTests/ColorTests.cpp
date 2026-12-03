@@ -1,5 +1,6 @@
 #include "CppUnitTest.h"
-#include "Color.h"
+#include "Win32Widgets/Win32Widgets.h"
+#include <tchar.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
@@ -132,5 +133,82 @@ namespace Win32WidgetsTests
         }
 
         // TODO: Add more tests for other colors and edge cases
+    };
+
+    TEST_CLASS(ColorHexagonGDIBehavior)
+    {
+        HINSTANCE hInstance;
+        ATOM      registeredClassAtom;
+        HWND      hWndMainWindow = NULL;
+        HWND      hColorHexagonWnd = NULL;
+    public:
+        ColorHexagonGDIBehavior()
+            :
+            hInstance( (HINSTANCE)GetModuleHandle(NULL) ),
+            registeredClassAtom( ColorHexagonGDIRegisterClass( hInstance ) )
+        {
+        }
+
+       ~ColorHexagonGDIBehavior()
+        {
+            BOOL unregistered = ColorHexagonGDIUnregisterClass( GetModuleHandle(NULL) );
+
+            Assert::IsTrue(unregistered, L"Failed to unregister ColorHexagonGDI class");
+            hInstance = NULL;
+        }
+
+        TEST_METHOD_INITIALIZE(SetupMethodTest)
+        {
+           hColorHexagonWnd = CreateWindow(
+                                       ColorHexagonGDIClassName,
+                                       _TEXT("Color Hexagon"),
+                                       WS_POPUP,
+                                       0,
+                                       0,
+                                       100,
+                                       100,
+                                       nullptr,
+                                       nullptr,
+                                       hInstance,
+                                       nullptr);
+
+           Assert::IsNotNull(hColorHexagonWnd, L"Failed to create ColorHexagonGDI window");
+        }
+
+        TEST_METHOD_CLEANUP(TeardownMethodTest)
+        {
+            BOOL destroyed = DestroyWindow(hColorHexagonWnd);
+
+            Assert::IsTrue(destroyed, L"Failed to destroy ColorHexagonGDI window");
+
+            hColorHexagonWnd = NULL;
+        }
+
+        TEST_METHOD(DefaultColorIsWhite)
+        {
+            UNITHSVTRIPLE hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
+
+            Assert::AreEqual(0.0f, hsv.hue, 0.0001f);
+            Assert::AreEqual(0.0f, hsv.saturation, 0.0001f);
+            Assert::AreEqual(1.0f, hsv.value, 0.0001f);
+        }
+
+        TEST_METHOD(GetColorReturnsWhatTheColorWasSetTo)
+        {
+            UNITHSVTRIPLE hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
+
+            // White (default initial color)
+            Assert::AreEqual(0.0f, hsv.hue, 0.0001f);
+            Assert::AreEqual(0.0f, hsv.saturation, 0.0001f);
+            Assert::AreEqual(1.0f, hsv.value, 0.0001f);
+
+            ColorHexagonGDISetColor(hColorHexagonWnd, UnitRGBTripleToUnitHSVTriple({ 1.0f, 0.0f, 0.0f }) );
+            hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
+
+            // Test the color was set to red
+            Assert::AreEqual(0.0f, hsv.hue, 0.0001f);
+            Assert::AreEqual(1.0f, hsv.saturation, 0.0001f);
+            Assert::AreEqual(1.0f, hsv.value, 0.0001f);
+        }
     };
 }

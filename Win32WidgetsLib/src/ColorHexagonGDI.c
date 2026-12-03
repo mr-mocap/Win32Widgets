@@ -1,4 +1,4 @@
-#include "ColorHexagonGDI.h"
+#include "Win32Widgets/ColorHexagonGDI.h"
 #include <windowsx.h>
 #include <tchar.h>
 #include <stdio.h>
@@ -462,7 +462,7 @@ static UNITHSVTRIPLE InternalColorHexagonState_WidgetXYCoordsToUnitHSVTriple(con
     return hsvValue;
 }
 
-const LPCWSTR ColorHexagonClassName = _TEXT("ColorHexagon");
+const LPCWSTR ColorHexagonGDIClassName = _TEXT("ColorHexagonGDI");
 
 static void OnSize(HWND hWnd, UINT state, int width, int height)
 {
@@ -474,7 +474,7 @@ static void OnSize(HWND hWnd, UINT state, int width, int height)
         _sntprintf_s(buffer,
                      _countof(buffer),
                      _TRUNCATE,
-                     _TEXT("%s: WM_SIZE { Width: %d, Height: %d }\n"), ColorHexagonClassName, width, height);
+                     _TEXT("%s: WM_SIZE { Width: %d, Height: %d }\n"), ColorHexagonGDIClassName, width, height);
         OutputDebugString(buffer);
     }
 #endif
@@ -501,7 +501,7 @@ static void ColorHexagonNotifyValueChanged(HWND hWnd)
                      _countof(buffer),
                      _TRUNCATE,
                      _TEXT("%s: CHM_VALUECHANGED\n"),
-                     ColorHexagonClassName);
+                     ColorHexagonGDIClassName);
         OutputDebugString(buffer);
     }
 #endif
@@ -692,7 +692,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
             _sntprintf_s(buffer,
                          _countof(buffer),
                          _TRUNCATE,
-                         _TEXT("%s: WM_CREATE\n"), ColorHexagonClassName);
+                         _TEXT("%s: WM_CREATE\n"), ColorHexagonGDIClassName);
             OutputDebugString(buffer);
         }
 #endif
@@ -711,7 +711,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
             _sntprintf_s(buffer,
                          _countof(buffer),
                          _TRUNCATE,
-                         _TEXT("%s: WM_COMMAND\n"), ColorHexagonClassName);
+                         _TEXT("%s: WM_COMMAND\n"), ColorHexagonGDIClassName);
             OutputDebugString(buffer);
         }
 #endif
@@ -736,7 +736,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
             _sntprintf_s(buffer,
                          _countof(buffer),
                          _TRUNCATE,
-                         _TEXT("%s: WM_PAINT\n"), ColorHexagonClassName);
+                         _TEXT("%s: WM_PAINT\n"), ColorHexagonGDIClassName);
             OutputDebugString(buffer);
         }
 #endif
@@ -759,7 +759,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                              _countof(buffer),
                              _TRUNCATE,
                              _TEXT("%s: CHM_SETCOLOR { Hue: %f, Saturation: %f, Value: %f }\n"),
-                             ColorHexagonClassName,
+                             ColorHexagonGDIClassName,
                              pColor->hue,
                              pColor->saturation,
                              pColor->value);
@@ -787,7 +787,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                                          _countof(buffer),
                                          _TRUNCATE,
                                          _TEXT("%s: CHM_SETCOLOR - Recomputing Hexagon Color because the Value has changed\n"),
-                                         ColorHexagonClassName);
+                                         ColorHexagonGDIClassName);
                             OutputDebugString(buffer);
                         }
 #endif
@@ -822,7 +822,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                                  _countof(buffer),
                                  _TRUNCATE,
                                  _TEXT("%s: CHM_GETCOLOR { Hue: %f, Saturation: %f, Value: %f }\n"),
-                                 ColorHexagonClassName,
+                                 ColorHexagonGDIClassName,
                                  pState->color.hue,
                                  pState->color.saturation,
                                  pState->color.value);
@@ -846,7 +846,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                              _countof(buffer),
                              _TRUNCATE,
                              _TEXT("%s: WM_MOUSEMOVE { X: %d, Y: %d, TrackingMouse: %d }\n"),
-                             ColorHexagonClassName,
+                             ColorHexagonGDIClassName,
                              xPos,
                              yPos,
                              pState->we_are_tracking_mouse);
@@ -870,7 +870,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                              _countof(buffer),
                              _TRUNCATE,
                              _TEXT("%s: WM_LBUTTONDOWN { X: %d, Y: %d }\n"),
-                             ColorHexagonClassName,
+                             ColorHexagonGDIClassName,
                              xPos,
                              yPos);
                 OutputDebugString(buffer);
@@ -893,7 +893,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                              _countof(buffer),
                              _TRUNCATE,
                              _TEXT("%s: WM_LBUTTONUP { X: %d, Y: %d }\n"),
-                             ColorHexagonClassName,
+                             ColorHexagonGDIClassName,
                              xPos,
                              yPos);
                 OutputDebugString(buffer);
@@ -945,7 +945,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                              _countof(buffer),
                              _TRUNCATE,
                              _TEXT("%s: WM_ACTIVATE { New State: %s }\n"),
-                             ColorHexagonClassName,
+                             ColorHexagonGDIClassName,
                              state_buffer);
                 OutputDebugString(buffer);
             }
@@ -962,7 +962,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
             _sntprintf_s(buffer,
                          _countof(buffer),
                          _TRUNCATE,
-                         _TEXT("%s: WM_DESTROY\n"), ColorHexagonClassName);
+                         _TEXT("%s: WM_DESTROY\n"), ColorHexagonGDIClassName);
             OutputDebugString(buffer);
         }
 #endif
@@ -990,14 +990,14 @@ ATOM ColorHexagonGDIRegisterClass(HINSTANCE hInstance)
     wcex.lpfnWndProc = ColorHexagonWndProc;
     wcex.hInstance = hInstance;
     wcex.hbrBackground = (HBRUSH)(COLOR_WINDOW);
-    wcex.lpszClassName = ColorHexagonClassName;
+    wcex.lpszClassName = ColorHexagonGDIClassName;
 
     return RegisterClassEx(&wcex);
 }
 
 BOOL ColorHexagonGDIUnregisterClass(HINSTANCE hInstance)
 {
-    return UnregisterClass(ColorHexagonClassName, hInstance);
+    return UnregisterClass(ColorHexagonGDIClassName, hInstance);
 }
 
 void ColorHexagonGDISetColor(HWND hwnd, UNITHSVTRIPLE color)

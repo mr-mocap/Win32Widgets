@@ -27,21 +27,9 @@
     <ClInclude Include="Win32Widgets.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="ColorHexagonGDI.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="Color.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Win32Widgets.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="ColorHexagonGDI.c">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Color.c">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

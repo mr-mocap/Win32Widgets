@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 
-extern const LPCWSTR ColorHexagonClassName;
+extern const LPCWSTR ColorHexagonGDIClassName;
 
 ATOM ColorHexagonGDIRegisterClass(HINSTANCE hInstance);
 

@@ -1,9 +1,5 @@
-#include "Color.h"
+#include "Win32Widgets/Color.h"
 #include <math.h>
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 
 RGBTRIPLE ConstructRGBTripleFromBytes(BYTE red, BYTE green, BYTE blue)
@@ -167,7 +163,3 @@ BOOL IsValidUnitHSVTriple(UNITHSVTRIPLE hsv)
            IsNormalized(hsv.saturation) &&
            IsNormalized(hsv.value);
 }
-
-#ifdef __cplusplus
-}
-#endif
