@@ -4,7 +4,7 @@
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
-#define TEST_SELECT_MAIN_HEXAGON_COLOR_TRAIT(traitValue) TEST_METHOD_ATTRIBUTE(L"SelectMainHexagonColor", traitValue)
+#define TEST_HEXAGONMAINCOLOR(traitValue) TEST_METHOD_ATTRIBUTE(L"SelectMainHexagonColor", traitValue)
 
 namespace Win32WidgetsTests
 {
@@ -214,9 +214,7 @@ namespace Win32WidgetsTests
         }
 
         BEGIN_TEST_METHOD_ATTRIBUTE(ClickingOnHexagonRightSideSetsColorToRed)
-            TEST_OWNER(L"ColorHexagonGDIBehavior")
-            TEST_PRIORITY(1)
-            TEST_SELECT_MAIN_HEXAGON_COLOR_TRAIT(L"Red")
+            TEST_HEXAGONMAINCOLOR(L"Red")
         END_TEST_METHOD_ATTRIBUTE()
 
         TEST_METHOD(ClickingOnHexagonRightSideSetsColorToRed)
@@ -240,9 +238,7 @@ namespace Win32WidgetsTests
         }
 
         BEGIN_TEST_METHOD_ATTRIBUTE(ClickingOnHexagonUpperRightSetsColorToYellow)
-            TEST_OWNER(L"ColorHexagonGDIBehavior")
-            TEST_PRIORITY(1)
-            TEST_SELECT_MAIN_HEXAGON_COLOR_TRAIT(L"Yellow")
+            TEST_HEXAGONMAINCOLOR(L"Yellow")
         END_TEST_METHOD_ATTRIBUTE()
 
         TEST_METHOD(ClickingOnHexagonUpperRightSetsColorToYellow)
@@ -266,9 +262,7 @@ namespace Win32WidgetsTests
         }
 
         BEGIN_TEST_METHOD_ATTRIBUTE(ClickingOnHexagonUpperLeftSetsColorToGreen)
-            TEST_OWNER(L"ColorHexagonGDIBehavior")
-            TEST_PRIORITY(1)
-            TEST_SELECT_MAIN_HEXAGON_COLOR_TRAIT(L"Green")
+            TEST_HEXAGONMAINCOLOR(L"Green")
         END_TEST_METHOD_ATTRIBUTE()
 
         TEST_METHOD(ClickingOnHexagonUpperLeftSetsColorToGreen)
@@ -292,9 +286,7 @@ namespace Win32WidgetsTests
         }
 
         BEGIN_TEST_METHOD_ATTRIBUTE(ClickingOnHexagonLeftSetsColorToCyan)
-            TEST_OWNER(L"ColorHexagonGDIBehavior")
-            TEST_PRIORITY(1)
-            TEST_SELECT_MAIN_HEXAGON_COLOR_TRAIT(L"Cyan")
+            TEST_HEXAGONMAINCOLOR(L"Cyan")
         END_TEST_METHOD_ATTRIBUTE()
 
         TEST_METHOD(ClickingOnHexagonLeftSetsColorToCyan)
@@ -318,9 +310,7 @@ namespace Win32WidgetsTests
         }
 
         BEGIN_TEST_METHOD_ATTRIBUTE(ClickingOnHexagonLowwerLeftSetsColorToBlue)
-            TEST_OWNER(L"ColorHexagonGDIBehavior")
-            TEST_PRIORITY(1)
-            TEST_SELECT_MAIN_HEXAGON_COLOR_TRAIT(L"Blue")
+            TEST_HEXAGONMAINCOLOR(L"Blue")
         END_TEST_METHOD_ATTRIBUTE()
 
         TEST_METHOD(ClickingOnHexagonLowwerLeftSetsColorToBlue)
@@ -344,9 +334,7 @@ namespace Win32WidgetsTests
         }
 
         BEGIN_TEST_METHOD_ATTRIBUTE(ClickingOnHexagonLowwerRightSetsColorToMagenta)
-            TEST_OWNER(L"ColorHexagonGDIBehavior")
-            TEST_PRIORITY(1)
-            TEST_SELECT_MAIN_HEXAGON_COLOR_TRAIT(L"Magenta")
+            TEST_HEXAGONMAINCOLOR(L"Magenta")
         END_TEST_METHOD_ATTRIBUTE()
 
         TEST_METHOD(ClickingOnHexagonLowwerRightSetsColorToMagenta)
@@ -370,9 +358,7 @@ namespace Win32WidgetsTests
         }
 
         BEGIN_TEST_METHOD_ATTRIBUTE(ClickingOnCenterSetsColorToWhite)
-            TEST_OWNER(L"ColorHexagonGDIBehavior")
-            TEST_PRIORITY(1)
-            TEST_SELECT_MAIN_HEXAGON_COLOR_TRAIT(L"White")
+            TEST_HEXAGONMAINCOLOR(L"White")
         END_TEST_METHOD_ATTRIBUTE()
 
         TEST_METHOD(ClickingOnCenterSetsColorToWhite)
