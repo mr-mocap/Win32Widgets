@@ -1,4 +1,5 @@
 #include "Win32Widgets/ColorHexagonGDI.h"
+#include "Win32Widgets/CoordinateSystems.h"
 #include <windowsx.h>
 #include <tchar.h>
 #include <stdio.h>
@@ -26,23 +27,10 @@
 // we lay out a matrix in column-major order (i.e. last index is
 // the components of a column) in memory (since those are the basis vectors)
 
-typedef struct tagUNITPOINT
-{
-    FLOAT  x;
-    FLOAT  y;
-} UNITPOINT, *PUNITPOINT, NEAR *NPUNITPOINT, FAR *LPUNITPOINT, POINTF, *PPOINTF, NEAR *NPPOINTF, FAR *LPPOINTF;
-
 typedef struct tagMatrix2x3F
 {
     FLOAT m[3][2];
 } Matrix2x3F;
-
-// -1 to 1 range for x and y, with (0,0) being the center of the widget
-typedef struct tagWidgetUnitCoords
-{
-    FLOAT x;
-    FLOAT y;
-} WidgetUnitCoords;
 
 typedef struct tagInternalColorHexagonState
 {
@@ -76,12 +64,6 @@ const GRADIENT_TRIANGLE HexagonTriangles[6] = {
     { 4, 5, 6 },
     { 5, 0, 6 }
 };
-
-static BOOL WidgetUnitCoords_IsNormalized(WidgetUnitCoords object)
-{
-    return (object.x >= -1.0f && object.x <= 1.0f) &&
-           (object.y >= -1.0f && object.y <= 1.0f);
-}
 
 static FLOAT Clamp(FLOAT input, FLOAT lower_bound, FLOAT upper_bound)
 {
@@ -293,14 +275,8 @@ void InternalColorHexagonState_SetSize(InternalColorHexagonState *object, int wi
 static POINT InternalColorHexagonState_WidgetUnitCoordsToWidgetXYCoords(const InternalColorHexagonState *object, WidgetUnitCoords coords)
 {
     assert(object);
-    assert( WidgetUnitCoords_IsNormalized(coords) );
 
-    POINT indicator_location = { .x = (LONG)roundf(object->tri_width  * coords.x),
-                                 .y = (LONG)roundf(object->tri_height * coords.y) };
-    POINT indicator_from_center = { .x = object->center.x + indicator_location.x,
-                                    .y = object->center.y + indicator_location.y };
-
-    return indicator_from_center;
+    return WidgetUnitCoordsToWindowCoords(coords, (SIZE) { .cx = object->tri_width * 2, .cy = object->tri_height * 2 });
 }
 
 static POINT InternalColorHexagonState_ColorValueToWidgetXYCoords(const InternalColorHexagonState *object)

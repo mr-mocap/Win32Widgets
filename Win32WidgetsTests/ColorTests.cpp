@@ -382,5 +382,6 @@ namespace Win32WidgetsTests
             Assert::AreEqual(1.0f, new_rgb.green, 0.03f);
             Assert::AreEqual(1.0f, new_rgb.blue, 0.03f);
         }
+
     };
 }
