@@ -37,6 +37,8 @@ typedef struct tagInternalColorHexagonState
     UNITHSVTRIPLE color;
     TRIVERTEX     vertex[7];
     POINT         center;
+    SIZE          window_size;
+    SIZE          hexagon_size;
     LONG          tri_width;
     LONG          tri_height;
     BOOL          we_are_tracking_mouse;
@@ -210,10 +212,14 @@ static void DeleteInternalColorHexagonState(InternalColorHexagonState *object)
 }
 
 // Methods
-void InternalColorHexagonState_SetSize(InternalColorHexagonState *object, int width, int height, HWND hWnd)
+void InternalColorHexagonState_SetSize(InternalColorHexagonState *object, SIZE new_window_size, HWND hWnd)
 {
     assert(object);
 
+    object->window_size = new_window_size;
+
+    int  width = new_window_size.cx;
+    int  height = new_window_size.cy;
     LONG height_2 = height / 2;
     LONG width_2  = width / 2;
 
@@ -224,11 +230,15 @@ void InternalColorHexagonState_SetSize(InternalColorHexagonState *object, int wi
     object->tri_height = (LONG)(SQRT_3_OVER_2 * object->tri_width);
 
     object->tri_height = min(object->tri_height, height_2);
-    object->tri_width = (LONG)(object->tri_height / SQRT_3_OVER_2);
+    object->tri_width = (LONG)((object->tri_height / SQRT_3_OVER_2) + 0.5f);
     tri_width_2 = object->tri_width / 2;
 
-    object->center.x = width_2;
-    object->center.y = height_2;
+    object->hexagon_size.cx = object->tri_width * 2;
+    object->hexagon_size.cy = object->tri_height * 2;
+
+    // The -1 is to center the hexagon in the window, since the window coordinates are 0-based
+    object->center.x = width_2 - 1;
+    object->center.y = height_2 - 1;
 
     // Center it!
 
@@ -272,11 +282,28 @@ void InternalColorHexagonState_SetSize(InternalColorHexagonState *object, int wi
     ColorHexagonRenderToOffscreen(hWnd, object);
 }
 
+/** Converts WidgetUnitCoords (normalized coordinates) to window coordinates (pixels) for the ColorHexagonGDI widget.
+ * 
+ *  @param object Pointer to the InternalColorHexagonState structure.
+ *  @param coords The coordinates to convert.
+ *
+ *  @return The corresponding window coordinates.
+ *
+ *  @note We need this particular function because the hexagon does not necessarily fill the entire window.
+ *        The hexagon is centered in the window, and the window may be larger than the hexagon.
+ *        Therefore, we need to convert from unit coordinates to window coordinates, taking into account the center of the hexagon in the window.
+ */
 static POINT InternalColorHexagonState_WidgetUnitCoordsToWidgetXYCoords(const InternalColorHexagonState *object, WidgetUnitCoords coords)
 {
     assert(object);
+    assert(WidgetUnitCoords_IsNormalized(coords));
 
-    return WidgetUnitCoordsToWindowCoords(coords, (SIZE) { .cx = object->tri_width * 2, .cy = object->tri_height * 2 });
+    POINT indicator_location = { .x = (LONG)((object->tri_width * coords.x) + 0.5f),
+                                 .y = (LONG)((object->tri_height * coords.y) + 0.5f) };
+    POINT indicator_from_center = { .x = object->center.x + indicator_location.x,
+                                    .y = object->center.y + indicator_location.y };
+
+    return indicator_from_center;
 }
 
 static POINT InternalColorHexagonState_ColorValueToWidgetXYCoords(const InternalColorHexagonState *object)
@@ -284,20 +311,41 @@ static POINT InternalColorHexagonState_ColorValueToWidgetXYCoords(const Internal
     assert(object);
 
     UNITRGBTRIPLE    rgb_value  = UnitHSVTripleToUnitRGBTriple(object->color);
+
+    // Calculate the unit_point in the normalized coordinate system of the hexagon.
+    // The Value part of the HSV color will end up scaling the hexagon, so we need to account for that.
     UNITPOINT        unit_point = Multiply2x3MatrixByUnitRGBTriple(UNITRGB_TO_WIDGET_UNIT_XY_MATRIX,
                                                                    rgb_value);
+    // The unit_point is scaled by the Value component of HSV,
+    // so we need to bring it back to the original range of the hexagon by multiplying by 1/value.
+    // Basically we are projecting the hexagon size back to the original size (value of 1.0),
+    // since the hexagon is scaled by the Value component of HSV.
     FLOAT            inv_value = 1.0f / object->color.value;
+
+    // Bring the unit_point back to the original, full, range of the hexagon by multiplying by 1/value.
+    // This is because the hexagon is scaled by the Value component of HSV.
     WidgetUnitCoords unit_coords = { .x = unit_point.x * inv_value, .y = unit_point.y * inv_value };
 
-    return InternalColorHexagonState_WidgetUnitCoordsToWidgetXYCoords(object, unit_coords );
+    return InternalColorHexagonState_WidgetUnitCoordsToWidgetXYCoords(object, unit_coords);
 }
 
+/**
+ * 
+ * @param object      Pointer to the InternalColorHexagonState structure
+ * @param coords      The coordinate to convert
+ *
+ * @return The corresponding WidgetUnitCoords for the given window coordinates.
+ */
 static WidgetUnitCoords InternalColorHexagonState_WidgetXYCoordsToUnitWidgetCoords(const InternalColorHexagonState *object, POINT coords)
 {
     assert(object);
 
+    // Calculate the x,y coordinates via tri_width (half the width of the hexagon)
+    // and tri_height (half the height of the hexagon)
     FLOAT unit_x = (FLOAT)(coords.x - object->center.x) / (FLOAT)object->tri_width;
     FLOAT unit_y = (FLOAT)(coords.y - object->center.y) / (FLOAT)object->tri_height;
+    
+    // Clamp the unit coordinates to the range [-1.0, 1.0] to ensure they are within the hexagon's bounds
     WidgetUnitCoords unit_coords = { .x = Clamp(unit_x, -1.0f, 1.0f), .y = Clamp(unit_y, -1.0f, 1.0f) };
 
     return unit_coords;
@@ -458,7 +506,7 @@ static void OnSize(HWND hWnd, UINT state, int width, int height)
 
     if ( pState )
     {
-        InternalColorHexagonState_SetSize(pState, width, height, hWnd);
+        InternalColorHexagonState_SetSize(pState, (SIZE){ width, height }, hWnd);
 
         // We don't draw here.
         // We just change the size and then invalidate the window
@@ -571,10 +619,12 @@ static void ColorHexagonHandleMouseLButtonDown(HWND hWnd, int xPos, int yPos, In
     // Implementation for handling mouse down event
     pState->we_are_tracking_mouse = TRUE;
     SetCapture(hWnd); // We want to be sure to catch the LButtonUp event
+    RECT    window_rect;
 
-    POINT coords = { .x = xPos, .y = yPos };
+    GetClientRect(hWnd, &window_rect);
 
-    UNITHSVTRIPLE hsvValue = InternalColorHexagonState_WidgetXYCoordsToUnitHSVTriple(pState, coords);
+    UNITHSVTRIPLE hsvValue = InternalColorHexagonState_WidgetXYCoordsToUnitHSVTriple(pState,
+                                                                                     (POINT){ .x = xPos, .y = yPos });
 
     ColorHexagonGDISetColor(hWnd, hsvValue);
 }
@@ -596,8 +646,11 @@ static void ColorHexagonHandleMouseMove(HWND hWnd, int xPos, int yPos, InternalC
     // Implementation for handling mouse down event
     if ( pState->we_are_tracking_mouse )
     {
-        POINT coords = { .x = xPos, .y = yPos };
-        UNITHSVTRIPLE hsvValue = InternalColorHexagonState_WidgetXYCoordsToUnitHSVTriple(pState, coords);
+        RECT    window_rect;
+
+        GetClientRect(hWnd, &window_rect);
+        UNITHSVTRIPLE hsvValue = InternalColorHexagonState_WidgetXYCoordsToUnitHSVTriple(pState,
+                                                                                         (POINT){ .x = xPos, .y = yPos });
 
         ColorHexagonGDISetColor(hWnd, hsvValue);
     }

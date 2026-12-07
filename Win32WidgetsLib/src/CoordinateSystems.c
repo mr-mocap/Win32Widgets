@@ -42,8 +42,8 @@ POINT WidgetNormalizedCoordsToWindowCoords(WIDGETNORMALIZEDCOORDS coords, SIZE w
     assert( WidgetNormalizedCoords_IsNormalized(coords) );
 
     return (POINT) {
-        .x = (LONG)roundf(coords.x * window_size.cx),
-        .y = (LONG)roundf(coords.y * window_size.cy)
+        .x = (LONG)((coords.x * window_size.cx) + 0.5f),
+        .y = (LONG)((coords.y * window_size.cy) + 0.5f)
     };
 }
 

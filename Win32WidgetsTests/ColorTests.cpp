@@ -159,6 +159,16 @@ namespace Win32WidgetsTests
             hInstance = NULL;
         }
 
+       SIZE GetHexagonWindowSize()
+       {
+           RECT window_rect = {};
+
+           GetWindowRect(hColorHexagonWnd, &window_rect);
+
+           return { window_rect.right - window_rect.left,
+                    window_rect.bottom - window_rect.top };
+       }
+
         TEST_METHOD_INITIALIZE(SetupMethodTest)
         {
            hColorHexagonWnd = CreateWindow(
@@ -173,8 +183,16 @@ namespace Win32WidgetsTests
                                        nullptr,
                                        hInstance,
                                        nullptr);
+           RECT window_rect = { };
+
+           GetWindowRect(hColorHexagonWnd, &window_rect);
+
+           int width = window_rect.right - window_rect.left;
+           int height = window_rect.bottom - window_rect.top;
 
            Assert::IsNotNull(hColorHexagonWnd, L"Failed to create ColorHexagonGDI window");
+           Assert::AreEqual(width, 100, L"ColorHexagon window width was not 100 pixels wide");
+           Assert::AreEqual(height, 100, L"ColorHexagon window height was not 100 pixels wide");
         }
 
         TEST_METHOD_CLEANUP(TeardownMethodTest)
@@ -226,7 +244,7 @@ namespace Win32WidgetsTests
             Assert::AreEqual(0.0f, hsv.saturation, 0.0001f);
             Assert::AreEqual(1.0f, hsv.value, 0.0001f);
 
-            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(100, 50));
+            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(99, 49));
 
             UNITHSVTRIPLE new_hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
             UNITRGBTRIPLE rgb_value = UnitHSVTripleToUnitRGBTriple(new_hsv);
@@ -250,7 +268,7 @@ namespace Win32WidgetsTests
             Assert::AreEqual(0.0f, hsv.saturation, 0.0001f);
             Assert::AreEqual(1.0f, hsv.value, 0.0001f);
 
-            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(75, 0));
+            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(74, 0));
 
             UNITHSVTRIPLE new_hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
             UNITRGBTRIPLE rgb_value = UnitHSVTripleToUnitRGBTriple(new_hsv);
@@ -274,7 +292,7 @@ namespace Win32WidgetsTests
             Assert::AreEqual(0.0f, hsv.saturation, 0.03f);
             Assert::AreEqual(1.0f, hsv.value, 0.03f);
 
-            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(25, 0));
+            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(24, 0));
 
             UNITHSVTRIPLE new_hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
             UNITRGBTRIPLE rgb_value = UnitHSVTripleToUnitRGBTriple(new_hsv);
@@ -298,7 +316,7 @@ namespace Win32WidgetsTests
             Assert::AreEqual(0.0f, hsv.saturation, 0.03f);
             Assert::AreEqual(1.0f, hsv.value, 0.03f);
 
-            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(0, 50));
+            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(0, 49));
 
             UNITHSVTRIPLE new_hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
             UNITRGBTRIPLE rgb_value = UnitHSVTripleToUnitRGBTriple(new_hsv);
@@ -322,7 +340,7 @@ namespace Win32WidgetsTests
             Assert::AreEqual(0.0f, hsv.saturation, 0.03f);
             Assert::AreEqual(1.0f, hsv.value, 0.03f);
 
-            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(25, 100));
+            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(24, 99));
 
             UNITHSVTRIPLE new_hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
             UNITRGBTRIPLE rgb_value = UnitHSVTripleToUnitRGBTriple(new_hsv);
@@ -346,7 +364,7 @@ namespace Win32WidgetsTests
             Assert::AreEqual(0.0f, hsv.saturation, 0.03f);
             Assert::AreEqual(1.0f, hsv.value, 0.03f);
 
-            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(75, 100));
+            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(74, 99));
 
             UNITHSVTRIPLE new_hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
             UNITRGBTRIPLE rgb_value = UnitHSVTripleToUnitRGBTriple(new_hsv);
@@ -373,7 +391,7 @@ namespace Win32WidgetsTests
             Assert::AreEqual(0.0f, rgb.green, 0.03f);
             Assert::AreEqual(0.0f, rgb.blue, 0.03f);
 
-            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(50, 50));
+            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(49, 49));
 
             UNITRGBTRIPLE new_rgb = UnitHSVTripleToUnitRGBTriple( ColorHexagonGDIGetColor(hColorHexagonWnd) );
 
