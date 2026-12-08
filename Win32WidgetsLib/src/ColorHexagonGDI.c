@@ -37,6 +37,7 @@ typedef struct tagInternalColorHexagonState
     UNITHSVTRIPLE color;
     TRIVERTEX     vertex[7];
     POINT         center;
+    NormalizedDeviceCoords indicator_location;
     SIZE          window_size;
     SIZE          hexagon_size;
     LONG          tri_width;
@@ -48,6 +49,8 @@ typedef struct tagInternalColorHexagonState
 
 // Function Declarations
 void ColorHexagonRenderToOffscreen(HWND , InternalColorHexagonState *);
+
+const LPCWSTR ColorHexagonGDIClassName = _TEXT("ColorHexagonGDI");
 
 // We note that given the defined matrix, then:
 // x = r - 1/2 * g - 1/2 * b
@@ -162,6 +165,11 @@ static void ConstructInternalColorHexagonState(InternalColorHexagonState *object
         object->center.y = 0;
     }
 
+    {
+        object->indicator_location.x = 0.0f;
+        object->indicator_location.y = 0.0f;
+    }
+
     object->tri_width = 0;
     object->tri_height = 0;
 
@@ -185,6 +193,11 @@ static void DestructInternalColorHexagonState(InternalColorHexagonState *object)
     assert(object);
 
     BOOL deleted;
+
+    {
+        object->indicator_location.x = NAN;
+        object->indicator_location.y = NAN;
+    }
 
     deleted = DeleteObject(object->offscreen_bitmap);
     object->offscreen_bitmap = 0;
@@ -282,7 +295,7 @@ void InternalColorHexagonState_SetSize(InternalColorHexagonState *object, SIZE n
     ColorHexagonRenderToOffscreen(hWnd, object);
 }
 
-/** Converts WidgetUnitCoords (normalized coordinates) to window coordinates (pixels) for the ColorHexagonGDI widget.
+/** Converts NormalizedDeviceCoords to window coordinates (pixels) for the ColorHexagonGDI widget.
  * 
  *  @param object Pointer to the InternalColorHexagonState structure.
  *  @param coords The coordinates to convert.
@@ -293,20 +306,23 @@ void InternalColorHexagonState_SetSize(InternalColorHexagonState *object, SIZE n
  *        The hexagon is centered in the window, and the window may be larger than the hexagon.
  *        Therefore, we need to convert from unit coordinates to window coordinates, taking into account the center of the hexagon in the window.
  */
-static POINT InternalColorHexagonState_WidgetUnitCoordsToWidgetXYCoords(const InternalColorHexagonState *object, WidgetUnitCoords coords)
+static POINT InternalColorHexagonState_NormalizedDeviceCoordsToWindowCoords(const InternalColorHexagonState *object, NormalizedDeviceCoords coords)
 {
     assert(object);
-    assert(WidgetUnitCoords_IsNormalized(coords));
+    assert( NormalizedDeviceCoords_IsNormalized(coords) );
 
-    POINT indicator_location = { .x = (LONG)((object->tri_width * coords.x) + 0.5f),
+    // Convert the coords to window X/Y coordinates.  These can still be negative (since the original coords can be negative).
+    POINT coords_as_window_coords = { .x = (LONG)((object->tri_width * coords.x) + 0.5f),
                                  .y = (LONG)((object->tri_height * coords.y) + 0.5f) };
-    POINT indicator_from_center = { .x = object->center.x + indicator_location.x,
-                                    .y = object->center.y + indicator_location.y };
 
-    return indicator_from_center;
+    // Bring the coords into the window's coordinate system by adding the center of the hexagon in the window.
+    POINT final_window_coords = { .x = object->center.x + coords_as_window_coords.x,
+                                    .y = object->center.y + coords_as_window_coords.y };
+
+    return final_window_coords;
 }
 
-static POINT InternalColorHexagonState_ColorValueToWidgetXYCoords(const InternalColorHexagonState *object)
+static POINT InternalColorHexagonState_CurrentColorValueToWindowCoords(const InternalColorHexagonState *object)
 {
     assert(object);
 
@@ -324,19 +340,19 @@ static POINT InternalColorHexagonState_ColorValueToWidgetXYCoords(const Internal
 
     // Bring the unit_point back to the original, full, range of the hexagon by multiplying by 1/value.
     // This is because the hexagon is scaled by the Value component of HSV.
-    WidgetUnitCoords unit_coords = { .x = unit_point.x * inv_value, .y = unit_point.y * inv_value };
+    NormalizedDeviceCoords unit_coords = { .x = unit_point.x * inv_value, .y = unit_point.y * inv_value };
 
-    return InternalColorHexagonState_WidgetUnitCoordsToWidgetXYCoords(object, unit_coords);
+    return InternalColorHexagonState_NormalizedDeviceCoordsToWindowCoords(object, unit_coords);
 }
 
-/**
- * 
- * @param object      Pointer to the InternalColorHexagonState structure
- * @param coords      The coordinate to convert
+/** Converts window coordinates to normalized device coordinates.
  *
- * @return The corresponding WidgetUnitCoords for the given window coordinates.
+ * @param object Pointer to the InternalColorHexagonState structure
+ * @param coords The window coordinate to convert
+ *
+ * @return The corresponding Normalized Device Coordinate for the given window coordinate.
  */
-static WidgetUnitCoords InternalColorHexagonState_WidgetXYCoordsToUnitWidgetCoords(const InternalColorHexagonState *object, POINT coords)
+static NormalizedDeviceCoords InternalColorHexagonState_WindowCoordsToNormalizedDeviceCoords(const InternalColorHexagonState *object, POINT coords)
 {
     assert(object);
 
@@ -346,14 +362,14 @@ static WidgetUnitCoords InternalColorHexagonState_WidgetXYCoordsToUnitWidgetCoor
     FLOAT unit_y = (FLOAT)(coords.y - object->center.y) / (FLOAT)object->tri_height;
     
     // Clamp the unit coordinates to the range [-1.0, 1.0] to ensure they are within the hexagon's bounds
-    WidgetUnitCoords unit_coords = { .x = Clamp(unit_x, -1.0f, 1.0f), .y = Clamp(unit_y, -1.0f, 1.0f) };
+    NormalizedDeviceCoords final_coords = { .x = Clamp(unit_x, -1.0f, 1.0f), .y = Clamp(unit_y, -1.0f, 1.0f) };
 
-    return unit_coords;
+    return final_coords;
 }
 
-static UNITRGBTRIPLE InternalColorHexagonState_WidgetUnitCoordsToRGBUnitVectorPercentagesAtMaxHSVValue(const InternalColorHexagonState *object, WidgetUnitCoords coords)
+static UNITRGBTRIPLE InternalColorHexagonState_NormalizedDeviceCoordsToRGBUnitVectorPercentagesAtMaxHSVValue(const InternalColorHexagonState *object, NormalizedDeviceCoords coords)
 {
-    assert( WidgetUnitCoords_IsNormalized(coords) );
+    assert( NormalizedDeviceCoords_IsNormalized(coords) );
 
     // Given that:
     // x = r - 1/2 * g - 1/2 * b   (or simply x = r - 0.5 * (g + b) )
@@ -473,20 +489,17 @@ static UNITRGBTRIPLE InternalColorHexagonState_WidgetUnitCoordsToRGBUnitVectorPe
     return ConstructUnitRGBTripleFromFloats( r, g, b );
 }
 
-static UNITHSVTRIPLE InternalColorHexagonState_WidgetXYCoordsToUnitHSVTriple(const InternalColorHexagonState *object, POINT point)
+static UNITHSVTRIPLE InternalColorHexagonState_IndicatorLocationToUnitHSVTriple(const InternalColorHexagonState *object)
 {
     assert(object);
 
-    WidgetUnitCoords widget_coords = InternalColorHexagonState_WidgetXYCoordsToUnitWidgetCoords(object, point);
-    UNITRGBTRIPLE    rgbValue      = InternalColorHexagonState_WidgetUnitCoordsToRGBUnitVectorPercentagesAtMaxHSVValue(object, widget_coords);
+    UNITRGBTRIPLE    rgbValue      = InternalColorHexagonState_NormalizedDeviceCoordsToRGBUnitVectorPercentagesAtMaxHSVValue(object, object->indicator_location);
     UNITHSVTRIPLE    hsvValue      = UnitRGBTripleToUnitHSVTriple(rgbValue);
 
     hsvValue.value = object->color.value; // Preserve the current Value component
 
     return hsvValue;
 }
-
-const LPCWSTR ColorHexagonGDIClassName = _TEXT("ColorHexagonGDI");
 
 static void OnSize(HWND hWnd, UINT state, int width, int height)
 {
@@ -544,7 +557,7 @@ static void ColorHexagonDrawColorIndicator(InternalColorHexagonState *pState)
 
     const LONG radius = 5; // Radius of the indicator circle
 
-    POINT   indicator_in_window_coords = InternalColorHexagonState_ColorValueToWidgetXYCoords(pState);
+    POINT   indicator_in_window_coords = InternalColorHexagonState_CurrentColorValueToWindowCoords(pState);
     HGDIOBJ oldBrush                   = SelectObject(pState->hdcMem, GetStockObject(WHITE_BRUSH));
 
     Ellipse(pState->hdcMem,
@@ -611,6 +624,15 @@ ColorHexagonPaint(HWND hWnd, LPPAINTSTRUCT lpPS, InternalColorHexagonState *pSta
     SelectObject(pState->hdcMem, hbmOld);
 }
 
+static void ColorHexagonGDISetIndicatorLocationFromWindowCoords(HWND hWnd, InternalColorHexagonState *pState, POINT window_coordinates)
+{
+    assert(pState);
+
+    NormalizedDeviceCoords widget_coords = InternalColorHexagonState_WindowCoordsToNormalizedDeviceCoords(pState, window_coordinates);
+
+    pState->indicator_location.x = (FLOAT)widget_coords.x;
+    pState->indicator_location.y = (FLOAT)widget_coords.y;
+}
 
 static void ColorHexagonHandleMouseLButtonDown(HWND hWnd, int xPos, int yPos, InternalColorHexagonState *pState)
 {
@@ -623,8 +645,11 @@ static void ColorHexagonHandleMouseLButtonDown(HWND hWnd, int xPos, int yPos, In
 
     GetClientRect(hWnd, &window_rect);
 
-    UNITHSVTRIPLE hsvValue = InternalColorHexagonState_WidgetXYCoordsToUnitHSVTriple(pState,
-                                                                                     (POINT){ .x = xPos, .y = yPos });
+    POINT mouse_coords = { .x = xPos, .y = yPos };
+
+    ColorHexagonGDISetIndicatorLocationFromWindowCoords(hWnd, pState, mouse_coords);
+
+    UNITHSVTRIPLE hsvValue = InternalColorHexagonState_IndicatorLocationToUnitHSVTriple(pState);
 
     ColorHexagonGDISetColor(hWnd, hsvValue);
 }
@@ -646,11 +671,14 @@ static void ColorHexagonHandleMouseMove(HWND hWnd, int xPos, int yPos, InternalC
     // Implementation for handling mouse down event
     if ( pState->we_are_tracking_mouse )
     {
-        RECT    window_rect;
+        RECT  window_rect;
+        POINT mouse_coords = { .x = xPos, .y = yPos };
 
         GetClientRect(hWnd, &window_rect);
-        UNITHSVTRIPLE hsvValue = InternalColorHexagonState_WidgetXYCoordsToUnitHSVTriple(pState,
-                                                                                         (POINT){ .x = xPos, .y = yPos });
+
+        ColorHexagonGDISetIndicatorLocationFromWindowCoords(hWnd, pState, mouse_coords);
+
+        UNITHSVTRIPLE hsvValue = InternalColorHexagonState_IndicatorLocationToUnitHSVTriple(pState);
 
         ColorHexagonGDISetColor(hWnd, hsvValue);
     }

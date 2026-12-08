@@ -43,7 +43,7 @@ typedef struct tagWidgetUnitCoords
 {
     FLOAT x;
     FLOAT y;
-} WidgetUnitCoords;
+} NormalizedDeviceCoords;
 
 /** @name Checks for Normalized Values
  *  @{
@@ -65,7 +65,7 @@ BOOL FloatIsNormalized(FLOAT value);
  */
 BOOL FloatIsNormalizedDeviceCoordinate(FLOAT value);
 
-BOOL WidgetUnitCoords_IsNormalized(WidgetUnitCoords object);
+BOOL NormalizedDeviceCoords_IsNormalized(NormalizedDeviceCoords object);
 BOOL WidgetNormalizedCoords_IsNormalized(WIDGETNORMALIZEDCOORDS object);
 /// @}
 
@@ -74,11 +74,11 @@ BOOL SizeIsPositive(SIZE window_size);
 WIDGETNORMALIZEDCOORDS WindowCoordsToWidgetNormalizedCoords(POINT point, SIZE window_size);
 POINT WidgetNormalizedCoordsToWindowCoords(WIDGETNORMALIZEDCOORDS coords, SIZE window_size);
 
-WidgetUnitCoords WidgetNormalizedCoordsToWidgetUnitCoords(WIDGETNORMALIZEDCOORDS coords);
-WIDGETNORMALIZEDCOORDS WidgetUnitCoordsToWidgetNormalizedCoords(WidgetUnitCoords coords);
+NormalizedDeviceCoords WidgetNormalizedCoordsToWidgetUnitCoords(WIDGETNORMALIZEDCOORDS coords);
+WIDGETNORMALIZEDCOORDS WidgetUnitCoordsToWidgetNormalizedCoords(NormalizedDeviceCoords coords);
 
-WidgetUnitCoords WindowCoordsToWidgetUnitCoords(POINT point, SIZE window_size);
-POINT WidgetUnitCoordsToWindowCoords(WidgetUnitCoords object, SIZE window_size);
+NormalizedDeviceCoords WindowCoordsToWidgetUnitCoords(POINT point, SIZE window_size);
+POINT WidgetUnitCoordsToWindowCoords(NormalizedDeviceCoords object, SIZE window_size);
 
 #ifdef __cplusplus
 }

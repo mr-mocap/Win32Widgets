@@ -13,7 +13,7 @@ BOOL FloatIsNormalizedDeviceCoordinate(FLOAT value)
     return (value >= -1.0f && value <= 1.0f);
 }
 
-BOOL WidgetUnitCoords_IsNormalized(WidgetUnitCoords object)
+BOOL NormalizedDeviceCoords_IsNormalized(NormalizedDeviceCoords object)
 {
     return FloatIsNormalizedDeviceCoordinate(object.x) &&
            FloatIsNormalizedDeviceCoordinate(object.y);
@@ -47,15 +47,15 @@ POINT WidgetNormalizedCoordsToWindowCoords(WIDGETNORMALIZEDCOORDS coords, SIZE w
     };
 }
 
-WidgetUnitCoords WidgetNormalizedCoordsToWidgetUnitCoords(WIDGETNORMALIZEDCOORDS coords)
+NormalizedDeviceCoords WidgetNormalizedCoordsToWidgetUnitCoords(WIDGETNORMALIZEDCOORDS coords)
 {
-    return (WidgetUnitCoords) {
+    return (NormalizedDeviceCoords) {
         .x = coords.x * 2.0f - 1.0f,
         .y = coords.y * 2.0f - 1.0f
     };
 }
 
-WIDGETNORMALIZEDCOORDS WidgetUnitCoordsToWidgetNormalizedCoords(WidgetUnitCoords coords)
+WIDGETNORMALIZEDCOORDS WidgetUnitCoordsToWidgetNormalizedCoords(NormalizedDeviceCoords coords)
 {
     return (WIDGETNORMALIZEDCOORDS) {
         .x = (coords.x + 1.0f) * 0.5f,
@@ -63,7 +63,7 @@ WIDGETNORMALIZEDCOORDS WidgetUnitCoordsToWidgetNormalizedCoords(WidgetUnitCoords
     };
 }
 
-WidgetUnitCoords WindowCoordsToWidgetUnitCoords(POINT point, SIZE window_size)
+NormalizedDeviceCoords WindowCoordsToWidgetUnitCoords(POINT point, SIZE window_size)
 {
     assert( SizeIsPositive(window_size) );
 
@@ -72,9 +72,9 @@ WidgetUnitCoords WindowCoordsToWidgetUnitCoords(POINT point, SIZE window_size)
     return WidgetNormalizedCoordsToWidgetUnitCoords(normalized_coords);
 }
 
-POINT WidgetUnitCoordsToWindowCoords(WidgetUnitCoords input_coords, SIZE window_size)
+POINT WidgetUnitCoordsToWindowCoords(NormalizedDeviceCoords input_coords, SIZE window_size)
 {
-    assert( WidgetUnitCoords_IsNormalized(input_coords) );
+    assert( NormalizedDeviceCoords_IsNormalized(input_coords) );
     assert( SizeIsPositive(window_size) );
 
     WIDGETNORMALIZEDCOORDS normalized_coords = WidgetUnitCoordsToWidgetNormalizedCoords(input_coords);
