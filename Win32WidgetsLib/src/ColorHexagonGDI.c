@@ -1048,6 +1048,7 @@ ATOM ColorHexagonGDIRegisterClass(HINSTANCE hInstance)
     wcex.hInstance = hInstance;
     wcex.hbrBackground = (HBRUSH)(COLOR_WINDOW);
     wcex.lpszClassName = ColorHexagonGDIClassName;
+    wcex.hCursor = LoadCursor(NULL, IDC_ARROW);
 
     return RegisterClassEx(&wcex);
 }
