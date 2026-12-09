@@ -38,6 +38,7 @@ typedef struct tagInternalColorHexagonState
     TRIVERTEX     vertex[7];
     POINT         center;
     NormalizedDeviceCoords indicator_location;
+    INT           indicator_radius_in_pixels;
     SIZE          window_size;
     SIZE          hexagon_size;
     LONG          tri_width;
@@ -170,6 +171,8 @@ static void ConstructInternalColorHexagonState(InternalColorHexagonState *object
         object->indicator_location.y = 0.0f;
     }
 
+    object->indicator_radius_in_pixels = 5;
+
     object->tri_width = 0;
     object->tri_height = 0;
 
@@ -193,6 +196,8 @@ static void DestructInternalColorHexagonState(InternalColorHexagonState *object)
     assert(object);
 
     BOOL deleted;
+
+    object->indicator_radius_in_pixels = 0;
 
     {
         object->indicator_location.x = NAN;
@@ -555,7 +560,7 @@ static void ColorHexagonDrawColorIndicator(InternalColorHexagonState *pState)
 {
     assert(pState);
 
-    const LONG radius = 5; // Radius of the indicator circle
+    const LONG radius = pState->indicator_radius_in_pixels;
 
     POINT   indicator_in_window_coords = InternalColorHexagonState_CurrentColorValueToWindowCoords(pState);
     HGDIOBJ oldBrush                   = SelectObject(pState->hdcMem, GetStockObject(WHITE_BRUSH));
