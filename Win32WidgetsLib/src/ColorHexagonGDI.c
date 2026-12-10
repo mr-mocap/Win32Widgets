@@ -21,6 +21,7 @@
 #endif
 #define SQRT_3_OVER_2 0.8660254037844386f
 
+// Color Constants
 #define RED_UNITRGBTRIPLE   (UNITRGBTRIPLE){ 1.0f, 0.0f, 0.0f }
 #define GREEN_UNITRGBTRIPLE (UNITRGBTRIPLE){ 0.0f, 1.0f, 0.0f }
 #define BLUE_UNITRGBTRIPLE  (UNITRGBTRIPLE){ 0.0f, 0.0f, 1.0f }
@@ -840,6 +841,22 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
             InternalColorHexagonState *object = NewInternalColorHexagonState(hWnd, (LPCREATESTRUCT)lParam);
 
             SetWindowLongPtr(hWnd, GWLP_USERDATA, (LONG_PTR)object);
+        }
+        break;
+    case WM_DPICHANGED:
+        {
+#if OUTPUT_DEBUG_INFO
+            {
+                _TCHAR buffer[64];
+
+                _sntprintf_s(buffer,
+                             _countof(buffer),
+                             _TRUNCATE,
+                             _TEXT("%s: WM_DPICHANGED\n"), ColorHexagonGDIClassName);
+                OutputDebugString(buffer);
+            }
+#endif
+            // TODO: Handle DPI change if necessary. This may involve resizing the control and redrawing it to accommodate the new DPI settings.
         }
         break;
     case WM_COMMAND:
