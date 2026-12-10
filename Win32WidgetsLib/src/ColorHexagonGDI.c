@@ -19,6 +19,13 @@
 #define TWO_PI     6.2831853071795865f
 #define SQRT_3_OVER_2 0.8660254037844386f
 
+#define RED_UNITRGBTRIPLE   (UNITRGBTRIPLE){ 1.0f, 0.0f, 0.0f }
+#define GREEN_UNITRGBTRIPLE (UNITRGBTRIPLE){ 0.0f, 1.0f, 0.0f }
+#define BLUE_UNITRGBTRIPLE  (UNITRGBTRIPLE){ 0.0f, 0.0f, 1.0f }
+#define YELLOW_UNITRGBTRIPLE (UNITRGBTRIPLE){ 1.0f, 1.0f, 0.0f }
+#define CYAN_UNITRGBTRIPLE (UNITRGBTRIPLE){ 0.0f, 1.0f, 1.0f }
+#define MAGENTA_UNITRGBTRIPLE (UNITRGBTRIPLE){ 1.0f, 0.0f, 1.0f }
+#define WHITE_UNITRGBTRIPLE (UNITRGBTRIPLE){ 1.0f, 1.0f, 1.0f }
 
 // For GradientFill
 #pragma comment(lib, "Msimg32")
@@ -88,11 +95,10 @@ static void ConstructColorHexagonPart(ColorHexagonPart *object)
 
     {
         // White
-        object->color.hue = 0.0f;
-        object->color.saturation = 0.0f;
-        object->color.value = 1.0f;
-    }
+    object->color = UnitRGBTripleToUnitHSVTriple( ConstructUnitRGBTripleFromFloats(1.0f, 1.0f, 1.0f) );
+
     {
+        // White is at the center, so just set the indicator location to the center of the hexagon (0, 0)
         object->indicator_location.x = 0.0f;
         object->indicator_location.y = 0.0f;
     }
@@ -100,68 +106,107 @@ static void ConstructColorHexagonPart(ColorHexagonPart *object)
     object->indicator_radius = 5.0f;
 }
 
-static void ConstructGDIPart(GDIPart *object, LPCREATESTRUCT create_struct, HWND hWnd, INT indicator_radius)
+static Color16RGBTriple ScaleColor16(Color16RGBTriple color, FLOAT scale)
+{
+    Color16RGBTriple scaled_color = {
+        .red   = (COLOR16)(color.red   * scale),
+        .green = (COLOR16)(color.green * scale),
+        .blue  = (COLOR16)(color.blue  * scale)
+    };
+
+    return scaled_color;
+}
+
+static void ConstructGDIPart(GDIPart *object, LPCREATESTRUCT create_struct, HWND hWnd, INT indicator_radius, UNITHSVTRIPLE default_color)
 {
     assert(object);
 
     {
         // ASSUME: White is the default color
 
+        {
         // Red
+            Color16RGBTriple red_color = ScaleColor16( UnitRGBTripleToColor16RGBTriple(RED_UNITRGBTRIPLE), default_color.value );
+
         object->vertex[0].x = 0;
         object->vertex[0].y = 0;
-        object->vertex[0].Red   = 0xFFFF;
-        object->vertex[0].Green = 0x0000;
-        object->vertex[0].Blue  = 0x0000;
+            object->vertex[0].Red   = red_color.red;
+            object->vertex[0].Green = red_color.green;
+            object->vertex[0].Blue  = red_color.blue;
         object->vertex[0].Alpha = 0x0000;
+        }
 
+        {
         // Yellow
+            Color16RGBTriple yellow_color = ScaleColor16( UnitRGBTripleToColor16RGBTriple(YELLOW_UNITRGBTRIPLE), default_color.value );
+
         object->vertex[1].x = 0;
         object->vertex[1].y = 0;
-        object->vertex[1].Red   = 0xFFFF;
-        object->vertex[1].Green = 0xFFFF;
-        object->vertex[1].Blue  = 0x0000;
+            object->vertex[1].Red   = yellow_color.red;
+            object->vertex[1].Green = yellow_color.green;
+            object->vertex[1].Blue  = yellow_color.blue;
         object->vertex[1].Alpha = 0x0000;
+        }
 
+        {
         // Green
+            Color16RGBTriple green_color = ScaleColor16( UnitRGBTripleToColor16RGBTriple(GREEN_UNITRGBTRIPLE), default_color.value );
+
         object->vertex[2].x = 0;
         object->vertex[2].y = 0;
-        object->vertex[2].Red   = 0x0000;
-        object->vertex[2].Green = 0xFFFF;
-        object->vertex[2].Blue  = 0x0000;
+            object->vertex[2].Red   = green_color.red;
+            object->vertex[2].Green = green_color.green;
+            object->vertex[2].Blue  = green_color.blue;
         object->vertex[2].Alpha = 0x0000;
+        }
 
+        {
         // Cyan
+            Color16RGBTriple cyan_color = ScaleColor16( UnitRGBTripleToColor16RGBTriple(CYAN_UNITRGBTRIPLE), default_color.value );
+
         object->vertex[3].x = 0;
         object->vertex[3].y = 0;
-        object->vertex[3].Red   = 0x0000;
-        object->vertex[3].Green = 0xFFFF;
-        object->vertex[3].Blue  = 0xFFFF;
+            object->vertex[3].Red   = cyan_color.red;
+            object->vertex[3].Green = cyan_color.green;
+            object->vertex[3].Blue  = cyan_color.blue;
         object->vertex[3].Alpha = 0x0000;
+        }
 
+        {
         // Blue
+            Color16RGBTriple blue_color = ScaleColor16( UnitRGBTripleToColor16RGBTriple(BLUE_UNITRGBTRIPLE), default_color.value );
+
         object->vertex[4].x = 0;
         object->vertex[4].y = 0;
-        object->vertex[4].Red   = 0x0000;
-        object->vertex[4].Green = 0x0000;
-        object->vertex[4].Blue  = 0xFFFF;
+            object->vertex[4].Red   = blue_color.red;
+            object->vertex[4].Green = blue_color.green;
+            object->vertex[4].Blue  = blue_color.blue;
         object->vertex[4].Alpha = 0x0000;
+        }
 
+        {
         // Magenta
+            Color16RGBTriple magenta_color = ScaleColor16( UnitRGBTripleToColor16RGBTriple(MAGENTA_UNITRGBTRIPLE), default_color.value );
+
         object->vertex[5].x = 0;
         object->vertex[5].y = 0;
-        object->vertex[5].Red   = 0xFFFF;
-        object->vertex[5].Green = 0x0000;
-        object->vertex[5].Blue  = 0xFFFF;
+            object->vertex[5].Red   = magenta_color.red;
+            object->vertex[5].Green = magenta_color.green;
+            object->vertex[5].Blue  = magenta_color.blue;
         object->vertex[5].Alpha = 0x0000;
+        }
 
+        {
         // Center (White)
+            Color16RGBTriple white_color = ScaleColor16( UnitRGBTripleToColor16RGBTriple(WHITE_UNITRGBTRIPLE), default_color.value );
+
         object->vertex[6].x = 0;
         object->vertex[6].y = 0;
-        object->vertex[6].Red   = 0xFFFF;
-        object->vertex[6].Green = 0xFFFF;
-        object->vertex[6].Blue  = 0xFFFF;
+            object->vertex[6].Red   = white_color.red;
+            object->vertex[6].Green = white_color.green;
+            object->vertex[6].Blue  = white_color.blue;
         object->vertex[6].Alpha = 0x0000;
+    }
     }
 
     {
@@ -241,7 +286,7 @@ static void ConstructInternalColorHexagonState(InternalColorHexagonState *object
     assert(object);
 
     ConstructColorHexagonPart(&object->generic_model);
-    ConstructGDIPart(&object->window_model, create_struct, hWnd, (INT)object->generic_model.indicator_radius);
+    ConstructGDIPart(&object->window_model, create_struct, hWnd, (INT)object->generic_model.indicator_radius, object->generic_model.color);
 }
 
 static void DestructInternalColorHexagonState(InternalColorHexagonState *object)
@@ -594,29 +639,29 @@ static void ColorHexagonNotifyValueChanged(HWND hWnd)
     SendMessage( GetParent(hWnd), WM_NOTIFY, hdr.idFrom, (LPARAM)&hdr);
 }
 
-static void ColorHexagonDrawColorIndicator(InternalColorHexagonState *pState)
+static void ColorHexagonDrawColorIndicator(InternalColorHexagonState *object)
 {
-    assert(pState);
+    assert(object);
 
-    const LONG radius = pState->window_model.indicator_radius_in_pixels;
+    const LONG radius = object->window_model.indicator_radius_in_pixels;
 
-    POINT   indicator_in_window_coords = InternalColorHexagonState_CurrentColorValueToWindowCoords(pState);
-    HGDIOBJ oldBrush                   = SelectObject(pState->window_model.hdcMem, GetStockObject(WHITE_BRUSH));
+    POINT   indicator_in_window_coords = InternalColorHexagonState_CurrentColorValueToWindowCoords(object);
+    HGDIOBJ oldBrush                   = SelectObject(object->window_model.hdcMem, GetStockObject(WHITE_BRUSH));
 
-    Ellipse(pState->window_model.hdcMem,
+    Ellipse(object->window_model.hdcMem,
             indicator_in_window_coords.x - radius,
             indicator_in_window_coords.y - radius,
             indicator_in_window_coords.x + radius,
             indicator_in_window_coords.y + radius);
-    SelectObject(pState->window_model.hdcMem, oldBrush);
+    SelectObject(object->window_model.hdcMem, oldBrush);
 }
 
-static void ColorHexagonRenderToOffscreen(HWND hWnd, InternalColorHexagonState *pState)
+static void ColorHexagonRenderToOffscreen(HWND hWnd, InternalColorHexagonState *object)
 {
-    assert(pState);
+    assert(object);
 
     RECT    window_rect;
-    HGDIOBJ oldBrush = SelectObject(pState->window_model.hdcMem, pState->window_model.offscreen_bitmap);
+    HGDIOBJ oldBrush = SelectObject(object->window_model.hdcMem, object->window_model.offscreen_bitmap);
 
     GetClientRect(hWnd, &window_rect);
 
@@ -625,21 +670,21 @@ static void ColorHexagonRenderToOffscreen(HWND hWnd, InternalColorHexagonState *
         HBRUSH  hbrBkGnd;
 
         hbrBkGnd = CreateSolidBrush( GetSysColor(COLOR_WINDOW) );
-        FillRect(pState->window_model.hdcMem, &window_rect, hbrBkGnd);
+        FillRect(object->window_model.hdcMem, &window_rect, hbrBkGnd);
         DeleteObject(hbrBkGnd);
     }
 
     // Render the hexagon
     {
-        SetBkMode(pState->window_model.hdcMem, TRANSPARENT);
+        SetBkMode(object->window_model.hdcMem, TRANSPARENT);
 
         // Use the state to draw the hexagon
-        GradientFill(pState->window_model.hdcMem, (PTRIVERTEX)&(pState->window_model.vertex), 7, (PVOID)HexagonTriangles, 6, GRADIENT_FILL_TRIANGLE);
+        GradientFill(object->window_model.hdcMem, (PTRIVERTEX)&(object->window_model.vertex), 7, (PVOID)HexagonTriangles, 6, GRADIENT_FILL_TRIANGLE);
 
         // Draw the color indicator based on the current HSV color
-        ColorHexagonDrawColorIndicator(pState);
+        ColorHexagonDrawColorIndicator(object);
     }
-    SelectObject(pState->window_model.hdcMem, oldBrush);
+    SelectObject(object->window_model.hdcMem, oldBrush);
 }
 
 ColorHexagonPaint(HWND hWnd, LPPAINTSTRUCT lpPS, InternalColorHexagonState *object)
@@ -719,46 +764,46 @@ static void ColorHexagonHandleMouseMove(HWND hWnd, int xPos, int yPos, InternalC
     }
 }
 
-static void ColorHexagonRecomputeVertexColors(InternalColorHexagonState *object, PUNITHSVTRIPLE pColor)
+static void ColorHexagonRecomputeVertexColors(GDIPart *object, PUNITHSVTRIPLE pColor)
 {
     assert(object);
     assert(pColor);
     assert(IsValidUnitHSVTriple(*pColor));
 
     // Red
-    object->window_model.vertex[0].Red   = (COLOR16)(0xFFFF * pColor->value);
-    object->window_model.vertex[0].Green = (COLOR16)(0x0000 * pColor->value);
-    object->window_model.vertex[0].Blue  = (COLOR16)(0x0000 * pColor->value);
+    object->vertex[0].Red   = (COLOR16)(0xFFFF * pColor->value);
+    object->vertex[0].Green = (COLOR16)(0x0000 * pColor->value);
+    object->vertex[0].Blue  = (COLOR16)(0x0000 * pColor->value);
 
     // Yellow
-    object->window_model.vertex[1].Red   = (COLOR16)(0xFFFF * pColor->value);
-    object->window_model.vertex[1].Green = (COLOR16)(0xFFFF * pColor->value);
-    object->window_model.vertex[1].Blue  = (COLOR16)(0x0000 * pColor->value);
+    object->vertex[1].Red   = (COLOR16)(0xFFFF * pColor->value);
+    object->vertex[1].Green = (COLOR16)(0xFFFF * pColor->value);
+    object->vertex[1].Blue  = (COLOR16)(0x0000 * pColor->value);
 
     // Green
-    object->window_model.vertex[2].Red   = (COLOR16)(0x0000 * pColor->value);
-    object->window_model.vertex[2].Green = (COLOR16)(0xFFFF * pColor->value);
-    object->window_model.vertex[2].Blue  = (COLOR16)(0x0000 * pColor->value);
+    object->vertex[2].Red   = (COLOR16)(0x0000 * pColor->value);
+    object->vertex[2].Green = (COLOR16)(0xFFFF * pColor->value);
+    object->vertex[2].Blue  = (COLOR16)(0x0000 * pColor->value);
 
     // Cyan
-    object->window_model.vertex[3].Red   = (COLOR16)(0x0000 * pColor->value);
-    object->window_model.vertex[3].Green = (COLOR16)(0xFFFF * pColor->value);
-    object->window_model.vertex[3].Blue  = (COLOR16)(0xFFFF * pColor->value);
+    object->vertex[3].Red   = (COLOR16)(0x0000 * pColor->value);
+    object->vertex[3].Green = (COLOR16)(0xFFFF * pColor->value);
+    object->vertex[3].Blue  = (COLOR16)(0xFFFF * pColor->value);
 
     // Blue
-    object->window_model.vertex[4].Red   = (COLOR16)(0x0000 * pColor->value);
-    object->window_model.vertex[4].Green = (COLOR16)(0x0000 * pColor->value);
-    object->window_model.vertex[4].Blue  = (COLOR16)(0xFFFF * pColor->value);
+    object->vertex[4].Red   = (COLOR16)(0x0000 * pColor->value);
+    object->vertex[4].Green = (COLOR16)(0x0000 * pColor->value);
+    object->vertex[4].Blue  = (COLOR16)(0xFFFF * pColor->value);
 
     // Magenta
-    object->window_model.vertex[5].Red   = (COLOR16)(0xFFFF * pColor->value);
-    object->window_model.vertex[5].Green = (COLOR16)(0x0000 * pColor->value);
-    object->window_model.vertex[5].Blue  = (COLOR16)(0xFFFF * pColor->value);
+    object->vertex[5].Red   = (COLOR16)(0xFFFF * pColor->value);
+    object->vertex[5].Green = (COLOR16)(0x0000 * pColor->value);
+    object->vertex[5].Blue  = (COLOR16)(0xFFFF * pColor->value);
 
     // Center (White)
-    object->window_model.vertex[6].Red   = (COLOR16)(0xFFFF * pColor->value);
-    object->window_model.vertex[6].Green = (COLOR16)(0xFFFF * pColor->value);
-    object->window_model.vertex[6].Blue  = (COLOR16)(0xFFFF * pColor->value);
+    object->vertex[6].Red   = (COLOR16)(0xFFFF * pColor->value);
+    object->vertex[6].Green = (COLOR16)(0xFFFF * pColor->value);
+    object->vertex[6].Blue  = (COLOR16)(0xFFFF * pColor->value);
 }
 
 static void OnPaint(HWND hWnd, InternalColorHexagonState *object)
@@ -883,7 +928,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                             OutputDebugString(buffer);
                         }
 #endif
-                        ColorHexagonRecomputeVertexColors(object, pColor);
+                        ColorHexagonRecomputeVertexColors(&object->window_model, pColor);
                     }
 
                     // Regenerate the buffered image.

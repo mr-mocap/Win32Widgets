@@ -28,6 +28,13 @@ typedef struct _UNITRGBTRIPLE
     FLOAT blue;
 } UNITRGBTRIPLE, *PUNITRGBTRIPLE, NEAR *NPUNITRGBTRIPLE, FAR *FPUNITRGBTRIPLE;
 
+typedef struct _Color16RGBTriple
+{
+    COLOR16 red;
+    COLOR16 green;
+    COLOR16 blue;
+} Color16RGBTriple, *PColor16RGBTriple, NEAR *NPColor16RGBTriple, FAR *LPColor16RGBTriple;
+
 /** A structure representing an HSV color in the range 0.0 - 1.0
  */
 typedef struct _UNITHSVTRIPLE
@@ -38,6 +45,12 @@ typedef struct _UNITHSVTRIPLE
 } UNITHSVTRIPLE, *PUNITHSVTRIPLE, NEAR *NPUNITHSVTRIPLE, FAR *LPUNITHSVTRIPLE;
 /// @}  [Types]
 
+
+/* * @name Constants
+ *  @{
+ */
+#define COLOR16_MAX 0xFFFF
+/// @}
 
 /** @name Constructors
  *  @{
@@ -67,6 +80,8 @@ RGBTRIPLE     UnitRGBTripleToRGBTriple(UNITRGBTRIPLE rgb_color);
 UNITRGBTRIPLE UnitHSVTripleToUnitRGBTriple(UNITHSVTRIPLE hsv_color);
 
 UNITHSVTRIPLE UnitRGBTripleToUnitHSVTriple(UNITRGBTRIPLE rgb_color);
+
+Color16RGBTriple UnitRGBTripleToColor16RGBTriple(UNITRGBTRIPLE rgb_color);
 /// @}  [Conversions]
 
 /** @name Validity Checking

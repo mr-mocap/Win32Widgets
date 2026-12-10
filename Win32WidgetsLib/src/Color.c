@@ -49,6 +49,17 @@ RGBTRIPLE UnitRGBTripleToRGBTriple(UNITRGBTRIPLE rgb)
     return retval;
 }
 
+Color16RGBTriple UnitRGBTripleToColor16RGBTriple(UNITRGBTRIPLE rgb_color)
+{
+    Color16RGBTriple color16 = {
+        .red   = (COLOR16)(rgb_color.red   * COLOR16_MAX),
+        .green = (COLOR16)(rgb_color.green * COLOR16_MAX),
+        .blue  = (COLOR16)(rgb_color.blue  * COLOR16_MAX)
+    };
+
+    return color16;
+}
+
 UNITRGBTRIPLE UnitHSVTripleToUnitRGBTriple(UNITHSVTRIPLE hsv_color)
 {
     FLOAT h = hsv_color.hue;
