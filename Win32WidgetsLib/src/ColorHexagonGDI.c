@@ -32,20 +32,30 @@ typedef struct tagMatrix2x3F
     FLOAT m[3][2];
 } Matrix2x3F;
 
+typedef struct tagColorHexagonPart
+{
+    UNITHSVTRIPLE          color;
+    NormalizedDeviceCoords indicator_location;
+    BOOL                   we_are_tracking_mouse;
+    INT                    indicator_radius_in_pixels;
+} ColorHexagonPart;
+
+typedef struct tagGDIPart
+{
+    TRIVERTEX vertex[7];
+    POINT     center;
+    SIZE      window_size;
+    SIZE      hexagon_size;
+    LONG      tri_width;
+    LONG      tri_height;
+    HDC       hdcMem;
+    HBITMAP   offscreen_bitmap;
+} GDIPart;
+
 typedef struct tagInternalColorHexagonState
 {
-    UNITHSVTRIPLE color;
-    TRIVERTEX     vertex[7];
-    POINT         center;
-    NormalizedDeviceCoords indicator_location;
-    INT           indicator_radius_in_pixels;
-    SIZE          window_size;
-    SIZE          hexagon_size;
-    LONG          tri_width;
-    LONG          tri_height;
-    BOOL          we_are_tracking_mouse;
-    HDC           hdcMem;
-    HBITMAP       offscreen_bitmap;
+    ColorHexagonPart generic_model;
+    GDIPart          window_model;
 } InternalColorHexagonState;
 
 // Function Declarations
@@ -87,7 +97,7 @@ static POINTF Multiply2x3MatrixByUnitRGBTriple(Matrix2x3F left_matrix, UNITRGBTR
     return retval;
 }
 
-static void ConstructInternalColorHexagonState(InternalColorHexagonState *object, HWND hWnd, LPCREATESTRUCT create_struct)
+static void ConstructColorHexagonPart(ColorHexagonPart *object)
 {
     assert(object);
 
@@ -97,12 +107,20 @@ static void ConstructInternalColorHexagonState(InternalColorHexagonState *object
         object->color.saturation = 0.0f;
         object->color.value = 1.0f;
     }
+    {
+        object->indicator_location.x = 0.0f;
+        object->indicator_location.y = 0.0f;
+    }
+    object->we_are_tracking_mouse = FALSE;
+    object->indicator_radius_in_pixels = 5;
+}
+
+static void ConstructGDIPart(GDIPart *object, LPCREATESTRUCT create_struct, HWND hWnd)
+{
+    assert(object);
 
     {
         // ASSUME: White is the default color
-        assert(object->color.hue == 0.0f);
-        assert(object->color.saturation == 0.0f);
-        assert(object->color.value == 1.0f);
 
         // Red
         object->vertex[0].x = 0;
@@ -166,17 +184,8 @@ static void ConstructInternalColorHexagonState(InternalColorHexagonState *object
         object->center.y = 0;
     }
 
-    {
-        object->indicator_location.x = 0.0f;
-        object->indicator_location.y = 0.0f;
-    }
-
-    object->indicator_radius_in_pixels = 5;
-
     object->tri_width = 0;
     object->tri_height = 0;
-
-    object->we_are_tracking_mouse = FALSE;
 
     {
         HDC hdc = GetDC(hWnd);
@@ -191,28 +200,68 @@ static void ConstructInternalColorHexagonState(InternalColorHexagonState *object
     }
 }
 
-static void DestructInternalColorHexagonState(InternalColorHexagonState *object)
+static void DestructColorHexagonPart(ColorHexagonPart *object)
 {
     assert(object);
 
+    // Set to "invalid" values
+
+    object->color.hue = NAN;
+    object->color.saturation = NAN;
+    object->color.value = NAN;
+
+    object->indicator_location.x = NAN;
+    object->indicator_location.y = NAN;
+
+    object->we_are_tracking_mouse = FALSE;
+
+    object->indicator_radius_in_pixels = -1;
+}
+
+static void DestructGDIPart(GDIPart *object)
+{
+    assert(object);
+
+    //TRIVERTEX vertex[7];
+    object->center.x = -1;
+    object->center.y = -1;
+
+    object->window_size.cx = -1;
+    object->window_size.cy = -1;
+
+    object->hexagon_size.cx = -1;
+    object->hexagon_size.cy = -1;
+
+    object->tri_width = -1;
+    object->tri_height = -1;
+
     BOOL deleted;
-
-    object->indicator_radius_in_pixels = 0;
-
-    {
-        object->indicator_location.x = NAN;
-        object->indicator_location.y = NAN;
-    }
 
     deleted = DeleteObject(object->offscreen_bitmap);
     object->offscreen_bitmap = 0;
 
-    // What do we do if the bitmap isn't deleted?
+    // What do we do if the offscreen_bitmap isn't deleted?
 
     deleted = DeleteDC(object->hdcMem);
     object->hdcMem = 0;
 
-    // What do we do if the DC isn't deleted?
+    // What do we do if the hdcMem isn't deleted?
+}
+
+static void ConstructInternalColorHexagonState(InternalColorHexagonState *object, HWND hWnd, LPCREATESTRUCT create_struct)
+{
+    assert(object);
+
+    ConstructColorHexagonPart(&object->generic_model);
+    ConstructGDIPart(&object->window_model, create_struct, hWnd);
+}
+
+static void DestructInternalColorHexagonState(InternalColorHexagonState *object)
+{
+    assert(object);
+
+    DestructColorHexagonPart(&object->generic_model);
+    DestructGDIPart(&object->window_model);
 }
 
 static InternalColorHexagonState *NewInternalColorHexagonState(HWND hWnd, LPCREATESTRUCT create_struct)
@@ -234,65 +283,65 @@ void InternalColorHexagonState_SetSize(InternalColorHexagonState *object, SIZE n
 {
     assert(object);
 
-    object->window_size = new_window_size;
+    object->window_model.window_size = new_window_size;
 
     int  width = new_window_size.cx;
     int  height = new_window_size.cy;
     LONG height_2 = height / 2;
     LONG width_2  = width / 2;
 
-    object->tri_width = width_2;
+    object->window_model.tri_width = width_2;
 
-    LONG tri_width_2 = object->tri_width / 2;
+    LONG tri_width_2 = object->window_model.tri_width / 2;
 
-    object->tri_height = (LONG)(SQRT_3_OVER_2 * object->tri_width);
+    object->window_model.tri_height = (LONG)(SQRT_3_OVER_2 * object->window_model.tri_width);
 
-    object->tri_height = min(object->tri_height, height_2);
-    object->tri_width = (LONG)((object->tri_height / SQRT_3_OVER_2) + 0.5f);
-    tri_width_2 = object->tri_width / 2;
+    object->window_model.tri_height = min(object->window_model.tri_height, height_2);
+    object->window_model.tri_width = (LONG)((object->window_model.tri_height / SQRT_3_OVER_2) + 0.5f);
+    tri_width_2 = object->window_model.tri_width / 2;
 
-    object->hexagon_size.cx = object->tri_width * 2;
-    object->hexagon_size.cy = object->tri_height * 2;
+    object->window_model.hexagon_size.cx = object->window_model.tri_width * 2;
+    object->window_model.hexagon_size.cy = object->window_model.tri_height * 2;
 
     // The -1 is to center the hexagon in the window, since the window coordinates are 0-based
-    object->center.x = width_2 - 1;
-    object->center.y = height_2 - 1;
+    object->window_model.center.x = width_2 - 1;
+    object->window_model.center.y = height_2 - 1;
 
     // Center it!
 
     // Red
-    object->vertex[0].x = object->center.x + object->tri_width;
-    object->vertex[0].y = object->center.y;
+    object->window_model.vertex[0].x = object->window_model.center.x + object->window_model.tri_width;
+    object->window_model.vertex[0].y = object->window_model.center.y;
 
-    object->vertex[1].x = object->center.x + tri_width_2;
-    object->vertex[1].y = object->center.y - object->tri_height;
+    object->window_model.vertex[1].x = object->window_model.center.x + tri_width_2;
+    object->window_model.vertex[1].y = object->window_model.center.y - object->window_model.tri_height;
 
     // Green
-    object->vertex[2].x = object->center.x - tri_width_2;
-    object->vertex[2].y = object->center.y - object->tri_height;
+    object->window_model.vertex[2].x = object->window_model.center.x - tri_width_2;
+    object->window_model.vertex[2].y = object->window_model.center.y - object->window_model.tri_height;
 
-    object->vertex[3].x = object->center.x - object->tri_width;
-    object->vertex[3].y = object->center.y;
+    object->window_model.vertex[3].x = object->window_model.center.x - object->window_model.tri_width;
+    object->window_model.vertex[3].y = object->window_model.center.y;
 
     // Blue
-    object->vertex[4].x = object->center.x - tri_width_2;
-    object->vertex[4].y = object->center.y + object->tri_height;
+    object->window_model.vertex[4].x = object->window_model.center.x - tri_width_2;
+    object->window_model.vertex[4].y = object->window_model.center.y + object->window_model.tri_height;
 
-    object->vertex[5].x = object->center.x + tri_width_2;
-    object->vertex[5].y = object->center.y + object->tri_height;
+    object->window_model.vertex[5].x = object->window_model.center.x + tri_width_2;
+    object->window_model.vertex[5].y = object->window_model.center.y + object->window_model.tri_height;
 
     // Center (White)
-    object->vertex[6].x = object->center.x;
-    object->vertex[6].y = object->center.y;
+    object->window_model.vertex[6].x = object->window_model.center.x;
+    object->window_model.vertex[6].y = object->window_model.center.y;
 
     // Recreate the offscreen bitmap
-    DeleteObject(object->offscreen_bitmap); // First, destroy the old bitmap and memory device context
+    DeleteObject(object->window_model.offscreen_bitmap); // First, destroy the old bitmap and memory device context
 
     // Now recreate it...
     {
         HDC hdc = GetDC(hWnd);
 
-        object->offscreen_bitmap = CreateCompatibleBitmap(hdc, width, height);
+        object->window_model.offscreen_bitmap = CreateCompatibleBitmap(hdc, width, height);
 
         ReleaseDC(hWnd, hdc);
     }
@@ -317,12 +366,12 @@ static POINT InternalColorHexagonState_NormalizedDeviceCoordsToWindowCoords(cons
     assert( NormalizedDeviceCoords_IsNormalized(coords) );
 
     // Convert the coords to window X/Y coordinates.  These can still be negative (since the original coords can be negative).
-    POINT coords_as_window_coords = { .x = (LONG)((object->tri_width * coords.x) + 0.5f),
-                                 .y = (LONG)((object->tri_height * coords.y) + 0.5f) };
+    POINT coords_as_window_coords = { .x = (LONG)((object->window_model.tri_width * coords.x) + 0.5f),
+                                      .y = (LONG)((object->window_model.tri_height * coords.y) + 0.5f) };
 
     // Bring the coords into the window's coordinate system by adding the center of the hexagon in the window.
-    POINT final_window_coords = { .x = object->center.x + coords_as_window_coords.x,
-                                    .y = object->center.y + coords_as_window_coords.y };
+    POINT final_window_coords = { .x = object->window_model.center.x + coords_as_window_coords.x,
+                                  .y = object->window_model.center.y + coords_as_window_coords.y };
 
     return final_window_coords;
 }
@@ -331,7 +380,7 @@ static POINT InternalColorHexagonState_CurrentColorValueToWindowCoords(const Int
 {
     assert(object);
 
-    UNITRGBTRIPLE    rgb_value  = UnitHSVTripleToUnitRGBTriple(object->color);
+    UNITRGBTRIPLE    rgb_value  = UnitHSVTripleToUnitRGBTriple(object->generic_model.color);
 
     // Calculate the unit_point in the normalized coordinate system of the hexagon.
     // The Value part of the HSV color will end up scaling the hexagon, so we need to account for that.
@@ -341,7 +390,7 @@ static POINT InternalColorHexagonState_CurrentColorValueToWindowCoords(const Int
     // so we need to bring it back to the original range of the hexagon by multiplying by 1/value.
     // Basically we are projecting the hexagon size back to the original size (value of 1.0),
     // since the hexagon is scaled by the Value component of HSV.
-    FLOAT            inv_value = 1.0f / object->color.value;
+    FLOAT            inv_value = 1.0f / object->generic_model.color.value;
 
     // Bring the unit_point back to the original, full, range of the hexagon by multiplying by 1/value.
     // This is because the hexagon is scaled by the Value component of HSV.
@@ -363,8 +412,8 @@ static NormalizedDeviceCoords InternalColorHexagonState_WindowCoordsToNormalized
 
     // Calculate the x,y coordinates via tri_width (half the width of the hexagon)
     // and tri_height (half the height of the hexagon)
-    FLOAT unit_x = (FLOAT)(coords.x - object->center.x) / (FLOAT)object->tri_width;
-    FLOAT unit_y = (FLOAT)(coords.y - object->center.y) / (FLOAT)object->tri_height;
+    FLOAT unit_x = (FLOAT)(coords.x - object->window_model.center.x) / (FLOAT)object->window_model.tri_width;
+    FLOAT unit_y = (FLOAT)(coords.y - object->window_model.center.y) / (FLOAT)object->window_model.tri_height;
     
     // Clamp the unit coordinates to the range [-1.0, 1.0] to ensure they are within the hexagon's bounds
     NormalizedDeviceCoords final_coords = { .x = Clamp(unit_x, -1.0f, 1.0f), .y = Clamp(unit_y, -1.0f, 1.0f) };
@@ -498,10 +547,11 @@ static UNITHSVTRIPLE InternalColorHexagonState_IndicatorLocationToUnitHSVTriple(
 {
     assert(object);
 
-    UNITRGBTRIPLE    rgbValue      = InternalColorHexagonState_NormalizedDeviceCoordsToRGBUnitVectorPercentagesAtMaxHSVValue(object, object->indicator_location);
-    UNITHSVTRIPLE    hsvValue      = UnitRGBTripleToUnitHSVTriple(rgbValue);
+    UNITRGBTRIPLE    rgbValue = InternalColorHexagonState_NormalizedDeviceCoordsToRGBUnitVectorPercentagesAtMaxHSVValue(object,
+                                                                                                                        object->generic_model.indicator_location);
+    UNITHSVTRIPLE    hsvValue = UnitRGBTripleToUnitHSVTriple(rgbValue);
 
-    hsvValue.value = object->color.value; // Preserve the current Value component
+    hsvValue.value = object->generic_model.color.value; // Preserve the current Value component
 
     return hsvValue;
 }
@@ -560,17 +610,17 @@ static void ColorHexagonDrawColorIndicator(InternalColorHexagonState *pState)
 {
     assert(pState);
 
-    const LONG radius = pState->indicator_radius_in_pixels;
+    const LONG radius = pState->generic_model.indicator_radius_in_pixels;
 
     POINT   indicator_in_window_coords = InternalColorHexagonState_CurrentColorValueToWindowCoords(pState);
-    HGDIOBJ oldBrush                   = SelectObject(pState->hdcMem, GetStockObject(WHITE_BRUSH));
+    HGDIOBJ oldBrush                   = SelectObject(pState->window_model.hdcMem, GetStockObject(WHITE_BRUSH));
 
-    Ellipse(pState->hdcMem,
+    Ellipse(pState->window_model.hdcMem,
             indicator_in_window_coords.x - radius,
             indicator_in_window_coords.y - radius,
             indicator_in_window_coords.x + radius,
             indicator_in_window_coords.y + radius);
-    SelectObject(pState->hdcMem, oldBrush);
+    SelectObject(pState->window_model.hdcMem, oldBrush);
 }
 
 static void ColorHexagonRenderToOffscreen(HWND hWnd, InternalColorHexagonState *pState)
@@ -578,7 +628,7 @@ static void ColorHexagonRenderToOffscreen(HWND hWnd, InternalColorHexagonState *
     assert(pState);
 
     RECT    window_rect;
-    HGDIOBJ oldBrush = SelectObject(pState->hdcMem, pState->offscreen_bitmap);
+    HGDIOBJ oldBrush = SelectObject(pState->window_model.hdcMem, pState->window_model.offscreen_bitmap);
 
     GetClientRect(hWnd, &window_rect);
 
@@ -587,32 +637,32 @@ static void ColorHexagonRenderToOffscreen(HWND hWnd, InternalColorHexagonState *
         HBRUSH  hbrBkGnd;
 
         hbrBkGnd = CreateSolidBrush( GetSysColor(COLOR_WINDOW) );
-        FillRect(pState->hdcMem, &window_rect, hbrBkGnd);
+        FillRect(pState->window_model.hdcMem, &window_rect, hbrBkGnd);
         DeleteObject(hbrBkGnd);
     }
 
     // Render the hexagon
     {
-        SetBkMode(pState->hdcMem, TRANSPARENT);
+        SetBkMode(pState->window_model.hdcMem, TRANSPARENT);
 
         // Use the state to draw the hexagon
-        GradientFill(pState->hdcMem, (PTRIVERTEX)&(pState->vertex), 7, (PVOID)HexagonTriangles, 6, GRADIENT_FILL_TRIANGLE);
+        GradientFill(pState->window_model.hdcMem, (PTRIVERTEX)&(pState->window_model.vertex), 7, (PVOID)HexagonTriangles, 6, GRADIENT_FILL_TRIANGLE);
 
         // Draw the color indicator based on the current HSV color
         ColorHexagonDrawColorIndicator(pState);
     }
-    SelectObject(pState->hdcMem, oldBrush);
+    SelectObject(pState->window_model.hdcMem, oldBrush);
 }
 
-ColorHexagonPaint(HWND hWnd, LPPAINTSTRUCT lpPS, InternalColorHexagonState *pState)
+ColorHexagonPaint(HWND hWnd, LPPAINTSTRUCT lpPS, InternalColorHexagonState *object)
 {
     // PAINTing means that we just copy the offscreen image to the visible window.
     //
     // NOTE: The actual underlying image is generated elsewhere.
 
-    assert(pState);
+    assert(object);
 
-    HBITMAP hbmOld = SelectObject(pState->hdcMem, pState->offscreen_bitmap);
+    HBITMAP hbmOld = SelectObject(object->window_model.hdcMem, object->window_model.offscreen_bitmap);
 
     // Blt the changes to the screen DC
     BitBlt(lpPS->hdc,
@@ -620,31 +670,28 @@ ColorHexagonPaint(HWND hWnd, LPPAINTSTRUCT lpPS, InternalColorHexagonState *pSta
            lpPS->rcPaint.top,
            lpPS->rcPaint.right  - lpPS->rcPaint.left,
            lpPS->rcPaint.bottom - lpPS->rcPaint.top,
-           pState->hdcMem,
+           object->window_model.hdcMem,
            0,
            0,
            SRCCOPY);
 
     // Done with off-screen bitmap and DC, so reselect the previous DC
-    SelectObject(pState->hdcMem, hbmOld);
+    SelectObject(object->window_model.hdcMem, hbmOld);
 }
 
-static void ColorHexagonGDISetIndicatorLocationFromWindowCoords(HWND hWnd, InternalColorHexagonState *pState, POINT window_coordinates)
+static void ColorHexagonGDISetIndicatorLocationFromWindowCoords(HWND hWnd, InternalColorHexagonState *object, POINT window_coordinates)
 {
-    assert(pState);
+    assert(object);
 
-    NormalizedDeviceCoords widget_coords = InternalColorHexagonState_WindowCoordsToNormalizedDeviceCoords(pState, window_coordinates);
-
-    pState->indicator_location.x = (FLOAT)widget_coords.x;
-    pState->indicator_location.y = (FLOAT)widget_coords.y;
+    object->generic_model.indicator_location = InternalColorHexagonState_WindowCoordsToNormalizedDeviceCoords(object, window_coordinates);
 }
 
-static void ColorHexagonHandleMouseLButtonDown(HWND hWnd, int xPos, int yPos, InternalColorHexagonState *pState)
+static void ColorHexagonHandleMouseLButtonDown(HWND hWnd, int xPos, int yPos, InternalColorHexagonState *object)
 {
-    assert(pState);
+    assert(object);
 
     // Implementation for handling mouse down event
-    pState->we_are_tracking_mouse = TRUE;
+    object->generic_model.we_are_tracking_mouse = TRUE;
     SetCapture(hWnd); // We want to be sure to catch the LButtonUp event
     RECT    window_rect;
 
@@ -652,92 +699,87 @@ static void ColorHexagonHandleMouseLButtonDown(HWND hWnd, int xPos, int yPos, In
 
     POINT mouse_coords = { .x = xPos, .y = yPos };
 
-    ColorHexagonGDISetIndicatorLocationFromWindowCoords(hWnd, pState, mouse_coords);
+    ColorHexagonGDISetIndicatorLocationFromWindowCoords(hWnd, object, mouse_coords);
 
-    UNITHSVTRIPLE hsvValue = InternalColorHexagonState_IndicatorLocationToUnitHSVTriple(pState);
+    UNITHSVTRIPLE hsvValue = InternalColorHexagonState_IndicatorLocationToUnitHSVTriple(object);
 
     ColorHexagonGDISetColor(hWnd, hsvValue);
 }
 
-static void ColorHexagonHandleMouseLButtonUp(HWND hWnd, int xPos, int yPos, InternalColorHexagonState *pState)
+static void ColorHexagonHandleMouseLButtonUp(HWND hWnd, int xPos, int yPos, InternalColorHexagonState *object)
 {
-    assert(pState);
+    assert(object);
 
     // Implementation for handling mouse down event
-    pState->we_are_tracking_mouse = FALSE;
+    object->generic_model.we_are_tracking_mouse = FALSE;
     if ( GetCapture() == hWnd ) // If WE have captured the mouse, then release it
         ReleaseCapture();
 }
 
-static void ColorHexagonHandleMouseMove(HWND hWnd, int xPos, int yPos, InternalColorHexagonState *pState)
+static void ColorHexagonHandleMouseMove(HWND hWnd, int xPos, int yPos, InternalColorHexagonState *object)
 {
-    assert(pState);
+    assert(object);
 
     // Implementation for handling mouse down event
-    if ( pState->we_are_tracking_mouse )
+    if ( object->generic_model.we_are_tracking_mouse )
     {
-        RECT  window_rect;
-        POINT mouse_coords = { .x = xPos, .y = yPos };
+        ColorHexagonGDISetIndicatorLocationFromWindowCoords(hWnd, object, (POINT){ .x = xPos, .y = yPos });
 
-        GetClientRect(hWnd, &window_rect);
-
-        ColorHexagonGDISetIndicatorLocationFromWindowCoords(hWnd, pState, mouse_coords);
-
-        UNITHSVTRIPLE hsvValue = InternalColorHexagonState_IndicatorLocationToUnitHSVTriple(pState);
+        UNITHSVTRIPLE hsvValue = InternalColorHexagonState_IndicatorLocationToUnitHSVTriple(object);
 
         ColorHexagonGDISetColor(hWnd, hsvValue);
     }
 }
 
-static void ColorHexagonRecomputeVertexColors(InternalColorHexagonState *pState, PUNITHSVTRIPLE pColor)
+static void ColorHexagonRecomputeVertexColors(InternalColorHexagonState *object, PUNITHSVTRIPLE pColor)
 {
-    assert(pState);
+    assert(object);
     assert(pColor);
     assert(IsValidUnitHSVTriple(*pColor));
 
     // Red
-    pState->vertex[0].Red   = (COLOR16)(0xFFFF * pColor->value);
-    pState->vertex[0].Green = (COLOR16)(0x0000 * pColor->value);
-    pState->vertex[0].Blue  = (COLOR16)(0x0000 * pColor->value);
+    object->window_model.vertex[0].Red   = (COLOR16)(0xFFFF * pColor->value);
+    object->window_model.vertex[0].Green = (COLOR16)(0x0000 * pColor->value);
+    object->window_model.vertex[0].Blue  = (COLOR16)(0x0000 * pColor->value);
 
     // Yellow
-    pState->vertex[1].Red   = (COLOR16)(0xFFFF * pColor->value);
-    pState->vertex[1].Green = (COLOR16)(0xFFFF * pColor->value);
-    pState->vertex[1].Blue  = (COLOR16)(0x0000 * pColor->value);
+    object->window_model.vertex[1].Red   = (COLOR16)(0xFFFF * pColor->value);
+    object->window_model.vertex[1].Green = (COLOR16)(0xFFFF * pColor->value);
+    object->window_model.vertex[1].Blue  = (COLOR16)(0x0000 * pColor->value);
 
     // Green
-    pState->vertex[2].Red   = (COLOR16)(0x0000 * pColor->value);
-    pState->vertex[2].Green = (COLOR16)(0xFFFF * pColor->value);
-    pState->vertex[2].Blue  = (COLOR16)(0x0000 * pColor->value);
+    object->window_model.vertex[2].Red   = (COLOR16)(0x0000 * pColor->value);
+    object->window_model.vertex[2].Green = (COLOR16)(0xFFFF * pColor->value);
+    object->window_model.vertex[2].Blue  = (COLOR16)(0x0000 * pColor->value);
 
     // Cyan
-    pState->vertex[3].Red   = (COLOR16)(0x0000 * pColor->value);
-    pState->vertex[3].Green = (COLOR16)(0xFFFF * pColor->value);
-    pState->vertex[3].Blue  = (COLOR16)(0xFFFF * pColor->value);
+    object->window_model.vertex[3].Red   = (COLOR16)(0x0000 * pColor->value);
+    object->window_model.vertex[3].Green = (COLOR16)(0xFFFF * pColor->value);
+    object->window_model.vertex[3].Blue  = (COLOR16)(0xFFFF * pColor->value);
 
     // Blue
-    pState->vertex[4].Red   = (COLOR16)(0x0000 * pColor->value);
-    pState->vertex[4].Green = (COLOR16)(0x0000 * pColor->value);
-    pState->vertex[4].Blue  = (COLOR16)(0xFFFF * pColor->value);
+    object->window_model.vertex[4].Red   = (COLOR16)(0x0000 * pColor->value);
+    object->window_model.vertex[4].Green = (COLOR16)(0x0000 * pColor->value);
+    object->window_model.vertex[4].Blue  = (COLOR16)(0xFFFF * pColor->value);
 
     // Magenta
-    pState->vertex[5].Red   = (COLOR16)(0xFFFF * pColor->value);
-    pState->vertex[5].Green = (COLOR16)(0x0000 * pColor->value);
-    pState->vertex[5].Blue  = (COLOR16)(0xFFFF * pColor->value);
+    object->window_model.vertex[5].Red   = (COLOR16)(0xFFFF * pColor->value);
+    object->window_model.vertex[5].Green = (COLOR16)(0x0000 * pColor->value);
+    object->window_model.vertex[5].Blue  = (COLOR16)(0xFFFF * pColor->value);
 
     // Center (White)
-    pState->vertex[6].Red   = (COLOR16)(0xFFFF * pColor->value);
-    pState->vertex[6].Green = (COLOR16)(0xFFFF * pColor->value);
-    pState->vertex[6].Blue  = (COLOR16)(0xFFFF * pColor->value);
+    object->window_model.vertex[6].Red   = (COLOR16)(0xFFFF * pColor->value);
+    object->window_model.vertex[6].Green = (COLOR16)(0xFFFF * pColor->value);
+    object->window_model.vertex[6].Blue  = (COLOR16)(0xFFFF * pColor->value);
 }
 
-static void OnPaint(HWND hWnd, InternalColorHexagonState *pState)
+static void OnPaint(HWND hWnd, InternalColorHexagonState *object)
 {
     PAINTSTRUCT ps;
 
     BeginPaint(hWnd, &ps);
 
-    ColorHexagonPaint(hWnd, &ps, pState);
+    ColorHexagonPaint(hWnd, &ps, object);
 
     EndPaint(hWnd, &ps);
 }
@@ -760,9 +802,9 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
 #endif
         // Store any widget state needed here (i.e. SetWindowLongPtr for user data) if necessary
         {
-            InternalColorHexagonState *pState = NewInternalColorHexagonState(hWnd, (LPCREATESTRUCT)lParam);
+            InternalColorHexagonState *object = NewInternalColorHexagonState(hWnd, (LPCREATESTRUCT)lParam);
 
-            SetWindowLongPtr(hWnd, GWLP_USERDATA, (LONG_PTR)pState);
+            SetWindowLongPtr(hWnd, GWLP_USERDATA, (LONG_PTR)object);
         }
         break;
     case WM_COMMAND:
@@ -803,10 +845,10 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
         }
 #endif
         {
-            InternalColorHexagonState *pState = RETRIEVE_USER_DATA(hWnd);
+            InternalColorHexagonState *object = RETRIEVE_USER_DATA(hWnd);
 
-            if ( pState )
-                OnPaint(hWnd, pState);
+            if ( object )
+                OnPaint(hWnd, object);
         }
         break;
     case CHM_SETCOLOR:
@@ -829,15 +871,15 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
             }
 #endif
             {
-                InternalColorHexagonState *pState = RETRIEVE_USER_DATA(hWnd);
+                InternalColorHexagonState *object = RETRIEVE_USER_DATA(hWnd);
 
-                if ( pState )
+                if ( object )
                 {
-                    FLOAT old_value = pState->color.value;
+                    FLOAT old_value = object->generic_model.color.value;
 
-                    pState->color.hue        = pColor->hue;
-                    pState->color.saturation = pColor->saturation;
-                    pState->color.value      = pColor->value;
+                    object->generic_model.color.hue        = pColor->hue;
+                    object->generic_model.color.saturation = pColor->saturation;
+                    object->generic_model.color.value      = pColor->value;
 
                     if ( old_value != pColor->value )
                     {
@@ -853,14 +895,14 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                             OutputDebugString(buffer);
                         }
 #endif
-                        ColorHexagonRecomputeVertexColors(pState, pColor);
+                        ColorHexagonRecomputeVertexColors(object, pColor);
                     }
 
                     // Regenerate the buffered image.
                     //
                     // We MUST do this since the current color indicator might be different
                     // from what it was previously.
-                    ColorHexagonRenderToOffscreen(hWnd, pState);
+                    ColorHexagonRenderToOffscreen(hWnd, object);
 
                     InvalidateRect(hWnd, NULL, TRUE); // Force a repaint with the new color
                     ColorHexagonNotifyValueChanged(hWnd);
@@ -870,11 +912,11 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
         break;
     case CHM_GETCOLOR:
         {
-            InternalColorHexagonState *pState = RETRIEVE_USER_DATA(hWnd);
+            InternalColorHexagonState *object = RETRIEVE_USER_DATA(hWnd);
 
-            if ( pState )
+            if ( object )
             {
-                *(PUNITHSVTRIPLE)lParam = pState->color;
+                *(PUNITHSVTRIPLE)lParam = object->generic_model.color;
 
 #if OUTPUT_DEBUG_INFO
                 {
@@ -885,9 +927,9 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                                  _TRUNCATE,
                                  _TEXT("%s: CHM_GETCOLOR { Hue: %f, Saturation: %f, Value: %f }\n"),
                                  ColorHexagonGDIClassName,
-                                 pState->color.hue,
-                                 pState->color.saturation,
-                                 pState->color.value);
+                                 object->generic_model.color.hue,
+                                 object->generic_model.color.saturation,
+                                 object->generic_model.color.value);
                     OutputDebugString(buffer);
                 }
 #endif
@@ -896,7 +938,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
         break;
     case WM_MOUSEMOVE:
         {
-            InternalColorHexagonState *pState = RETRIEVE_USER_DATA(hWnd);
+            InternalColorHexagonState *object = RETRIEVE_USER_DATA(hWnd);
             int xPos = GET_X_LPARAM(lParam);
             int yPos = GET_Y_LPARAM(lParam);
 
@@ -911,16 +953,16 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                              ColorHexagonGDIClassName,
                              xPos,
                              yPos,
-                             pState->we_are_tracking_mouse);
+                             object->generic_model.we_are_tracking_mouse);
                 OutputDebugString(buffer);
             }
 #endif
-            ColorHexagonHandleMouseMove(hWnd, xPos, yPos, pState);
+            ColorHexagonHandleMouseMove(hWnd, xPos, yPos, object);
         }
         break;
     case WM_LBUTTONDOWN:
         {
-            InternalColorHexagonState *pState = RETRIEVE_USER_DATA(hWnd);
+            InternalColorHexagonState *object = RETRIEVE_USER_DATA(hWnd);
             int xPos = GET_X_LPARAM(lParam);
             int yPos = GET_Y_LPARAM(lParam);
 
@@ -938,12 +980,12 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                 OutputDebugString(buffer);
             }
 #endif
-            ColorHexagonHandleMouseLButtonDown(hWnd, xPos, yPos, pState);
+            ColorHexagonHandleMouseLButtonDown(hWnd, xPos, yPos, object);
         }
         break;
     case WM_LBUTTONUP:
         {
-            InternalColorHexagonState *pState = RETRIEVE_USER_DATA(hWnd);
+            InternalColorHexagonState *object = RETRIEVE_USER_DATA(hWnd);
             int xPos = GET_X_LPARAM(lParam);
             int yPos = GET_Y_LPARAM(lParam);
 
@@ -961,12 +1003,12 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                 OutputDebugString(buffer);
             }
 #endif
-            ColorHexagonHandleMouseLButtonUp(hWnd, xPos, yPos, pState);
+            ColorHexagonHandleMouseLButtonUp(hWnd, xPos, yPos, object);
         }
         break;
     case WM_ACTIVATE:
         {
-            InternalColorHexagonState *pState = RETRIEVE_USER_DATA(hWnd);
+            InternalColorHexagonState *object = RETRIEVE_USER_DATA(hWnd);
             int state = GET_WM_ACTIVATE_STATE(wParam, lParam);
 
 #if OUTPUT_DEBUG_INFO
@@ -1012,8 +1054,8 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                 OutputDebugString(buffer);
             }
 #endif
-            if ( (state == WA_INACTIVE) && pState->we_are_tracking_mouse )
-                pState->we_are_tracking_mouse = FALSE;
+            if ( (state == WA_INACTIVE) && object->generic_model.we_are_tracking_mouse )
+                object->generic_model.we_are_tracking_mouse = FALSE;
         }
         break;
     case WM_DESTROY:
@@ -1029,10 +1071,10 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
         }
 #endif
         {
-            InternalColorHexagonState *pState = (InternalColorHexagonState *)GetWindowLongPtr(hWnd, GWLP_USERDATA);
+            InternalColorHexagonState *object = (InternalColorHexagonState *)GetWindowLongPtr(hWnd, GWLP_USERDATA);
 
             // It's OK to delete NULL, so we don't need to check if pState is NULL before deleting it.
-            DeleteInternalColorHexagonState(pState);
+            DeleteInternalColorHexagonState(object);
             SetWindowLongPtr(hWnd, GWLP_USERDATA, 0);
         }
         break;
