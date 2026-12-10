@@ -1,6 +1,6 @@
 #pragma once
 
-#include "framework.h"
+#include <Win32Widgets/framework.h>
 #include <windows.h>
 
 /** @file

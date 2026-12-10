@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Color.h"
+#include <Win32Widgets/Color.h>
 
 #define CHM_SETCOLOR     (WM_USER + 1)
 #define CHM_GETCOLOR     (WM_USER + 2)
