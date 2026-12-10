@@ -96,8 +96,7 @@ static void ConstructColorHexagonPart(ColorHexagonPart *object)
 {
     assert(object);
 
-    {
-        // White
+    // White
     object->color = UnitRGBTripleToUnitHSVTriple( ConstructUnitRGBTripleFromFloats(1.0f, 1.0f, 1.0f) );
 
     {
@@ -128,88 +127,88 @@ static void ConstructGDIPart(GDIPart *object, LPCREATESTRUCT create_struct, HWND
         // ASSUME: White is the default color
 
         {
-        // Red
+            // Red
             Color16RGBTriple red_color = ScaleColor16( UnitRGBTripleToColor16RGBTriple(RED_UNITRGBTRIPLE), default_color.value );
 
-        object->vertex[0].x = 0;
-        object->vertex[0].y = 0;
+            object->vertex[0].x = 0;
+            object->vertex[0].y = 0;
             object->vertex[0].Red   = red_color.red;
             object->vertex[0].Green = red_color.green;
             object->vertex[0].Blue  = red_color.blue;
-        object->vertex[0].Alpha = 0x0000;
+            object->vertex[0].Alpha = 0x0000;
         }
 
         {
-        // Yellow
+            // Yellow
             Color16RGBTriple yellow_color = ScaleColor16( UnitRGBTripleToColor16RGBTriple(YELLOW_UNITRGBTRIPLE), default_color.value );
 
-        object->vertex[1].x = 0;
-        object->vertex[1].y = 0;
+            object->vertex[1].x = 0;
+            object->vertex[1].y = 0;
             object->vertex[1].Red   = yellow_color.red;
             object->vertex[1].Green = yellow_color.green;
             object->vertex[1].Blue  = yellow_color.blue;
-        object->vertex[1].Alpha = 0x0000;
+            object->vertex[1].Alpha = 0x0000;
         }
 
         {
-        // Green
+            // Green
             Color16RGBTriple green_color = ScaleColor16( UnitRGBTripleToColor16RGBTriple(GREEN_UNITRGBTRIPLE), default_color.value );
 
-        object->vertex[2].x = 0;
-        object->vertex[2].y = 0;
+            object->vertex[2].x = 0;
+            object->vertex[2].y = 0;
             object->vertex[2].Red   = green_color.red;
             object->vertex[2].Green = green_color.green;
             object->vertex[2].Blue  = green_color.blue;
-        object->vertex[2].Alpha = 0x0000;
+            object->vertex[2].Alpha = 0x0000;
         }
 
         {
-        // Cyan
+            // Cyan
             Color16RGBTriple cyan_color = ScaleColor16( UnitRGBTripleToColor16RGBTriple(CYAN_UNITRGBTRIPLE), default_color.value );
 
-        object->vertex[3].x = 0;
-        object->vertex[3].y = 0;
+            object->vertex[3].x = 0;
+            object->vertex[3].y = 0;
             object->vertex[3].Red   = cyan_color.red;
             object->vertex[3].Green = cyan_color.green;
             object->vertex[3].Blue  = cyan_color.blue;
-        object->vertex[3].Alpha = 0x0000;
+            object->vertex[3].Alpha = 0x0000;
         }
 
         {
-        // Blue
+            // Blue
             Color16RGBTriple blue_color = ScaleColor16( UnitRGBTripleToColor16RGBTriple(BLUE_UNITRGBTRIPLE), default_color.value );
 
-        object->vertex[4].x = 0;
-        object->vertex[4].y = 0;
+            object->vertex[4].x = 0;
+            object->vertex[4].y = 0;
             object->vertex[4].Red   = blue_color.red;
             object->vertex[4].Green = blue_color.green;
             object->vertex[4].Blue  = blue_color.blue;
-        object->vertex[4].Alpha = 0x0000;
+            object->vertex[4].Alpha = 0x0000;
         }
 
         {
-        // Magenta
+            // Magenta
             Color16RGBTriple magenta_color = ScaleColor16( UnitRGBTripleToColor16RGBTriple(MAGENTA_UNITRGBTRIPLE), default_color.value );
 
-        object->vertex[5].x = 0;
-        object->vertex[5].y = 0;
+            object->vertex[5].x = 0;
+            object->vertex[5].y = 0;
             object->vertex[5].Red   = magenta_color.red;
             object->vertex[5].Green = magenta_color.green;
             object->vertex[5].Blue  = magenta_color.blue;
-        object->vertex[5].Alpha = 0x0000;
+            object->vertex[5].Alpha = 0x0000;
         }
 
         {
-        // Center (White)
+            // Center (White)
             Color16RGBTriple white_color = ScaleColor16( UnitRGBTripleToColor16RGBTriple(WHITE_UNITRGBTRIPLE), default_color.value );
 
-        object->vertex[6].x = 0;
-        object->vertex[6].y = 0;
+            object->vertex[6].x = 0;
+            object->vertex[6].y = 0;
             object->vertex[6].Red   = white_color.red;
             object->vertex[6].Green = white_color.green;
             object->vertex[6].Blue  = white_color.blue;
-        object->vertex[6].Alpha = 0x0000;
-    }
+            object->vertex[6].Alpha = 0x0000;
+        }
     }
 
     {
