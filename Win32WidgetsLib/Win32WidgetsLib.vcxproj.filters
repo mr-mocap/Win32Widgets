@@ -30,6 +30,9 @@
     <ClCompile Include="src\CoordinateSystems.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\ColorScaleGDI.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\Win32Widgets\Color.h">
@@ -48,6 +51,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\Win32Widgets\CoordinateSystems.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\Win32Widgets\ColorScaleGDI.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

@@ -157,6 +157,7 @@
   <ItemGroup>
     <ClCompile Include="src\Color.c" />
     <ClCompile Include="src\ColorHexagonGDI.c" />
+    <ClCompile Include="src\ColorScaleGDI.c" />
     <ClCompile Include="src\CoordinateSystems.c" />
     <ClCompile Include="src\pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
@@ -171,6 +172,7 @@
   <ItemGroup>
     <ClInclude Include="include\Win32Widgets\Color.h" />
     <ClInclude Include="include\Win32Widgets\ColorHexagonGDI.h" />
+    <ClInclude Include="include\Win32Widgets\ColorScaleGDI.h" />
     <ClInclude Include="include\Win32Widgets\CoordinateSystems.h" />
     <ClInclude Include="include\Win32Widgets\framework.h" />
     <ClInclude Include="include\Win32Widgets\pch.h" />

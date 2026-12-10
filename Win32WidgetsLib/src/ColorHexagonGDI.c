@@ -68,6 +68,10 @@ typedef struct _InternalColorHexagonState
 // Function Declarations
 void ColorHexagonRenderToOffscreen(HWND , InternalColorHexagonState *);
 
+/** @name Static Global Variables
+ *
+ * @{
+ */
 const LPCWSTR ColorHexagonGDIClassName = _TEXT("ColorHexagonGDI");
 
 // We note that given the defined matrix, then:
@@ -87,6 +91,7 @@ const GRADIENT_TRIANGLE HexagonTriangles[6] = {
     { 4, 5, 6 },
     { 5, 0, 6 }
 };
+/// @}
 
 static UNITPOINT ConvertRGBToWidgetUnitCoords(UNITRGBTRIPLE rgb)
 {
@@ -690,7 +695,7 @@ static void ColorHexagonRenderToOffscreen(HWND hWnd, InternalColorHexagonState *
     SelectObject(object->window_model.hdcMem, oldBrush);
 }
 
-ColorHexagonPaint(HWND hWnd, LPPAINTSTRUCT lpPS, InternalColorHexagonState *object)
+static void ColorHexagonPaint(HWND hWnd, LPPAINTSTRUCT lpPS, InternalColorHexagonState *object)
 {
     // PAINTing means that we just copy the offscreen image to the visible window.
     //

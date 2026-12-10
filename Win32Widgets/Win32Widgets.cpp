@@ -3,6 +3,7 @@
 
 #include "framework.h"
 #include <Win32Widgets/ColorHexagonGDI.h>
+#include <Win32Widgets/ColorScaleGDI.h>
 
 #define MAX_LOADSTRING 100
 
@@ -18,6 +19,7 @@ LRESULT CALLBACK    WndProc(HWND, UINT, WPARAM, LPARAM);
 INT_PTR CALLBACK    About(HWND, UINT, WPARAM, LPARAM);
 
 HWND hColorHexagonWnd = nullptr;
+HWND hColorScaleWnd = nullptr;
 
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                      _In_opt_ HINSTANCE hPrevInstance,
@@ -34,6 +36,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     LoadStringW(hInstance, IDC_WIN32WIDGETS, szWindowClass, MAX_LOADSTRING);
     MyRegisterClass(hInstance);
     ColorHexagonGDIRegisterClass(hInstance);
+    ColorScaleGDIRegisterClass(hInstance);
 
     // Perform application initialization:
     if (!InitInstance (hInstance, nCmdShow))
@@ -45,8 +48,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
     MSG msg;
 
-    //ColorHexagonSetColor( hColorHexagonWnd, UnitRGBTripleToUnitHSVTriple( { .red = 1.0f, .green = 0.0f, .blue = 1.0f } ));
-    ColorHexagonGDISetColor( hColorHexagonWnd, UnitRGBTripleToUnitHSVTriple( { .red = 0.5f, .green = 0.5f, .blue = 0.5f } ));
+    //ColorHexagonGDISetColor( hColorHexagonWnd, UnitRGBTripleToUnitHSVTriple( { .red = 1.0f, .green = 0.0f, .blue = 1.0f } ));
+    //ColorHexagonGDISetColor( hColorHexagonWnd, UnitRGBTripleToUnitHSVTriple( { .red = 0.5f, .green = 0.5f, .blue = 0.5f } ));
 
     // Main message loop:
     while (GetMessage(&msg, nullptr, 0, 0))
@@ -109,7 +112,7 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
                             0,
                             0,
                             370,
-                            370,
+                            420,
                             nullptr,
                             nullptr,
                             hInstance,
@@ -136,12 +139,34 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
                                    nullptr);
        
        if ( !hColorHexagonWnd )
-       {
            return FALSE;
-       }
+       
        ShowWindow(hColorHexagonWnd, nCmdShow);
        UpdateWindow(hColorHexagonWnd);
        ::hColorHexagonWnd = hColorHexagonWnd;
+   }
+
+   // Create the ColorScale window
+   {
+       HWND hColorScaleWnd = CreateWindow(
+                                   ColorScaleGDIClassName,
+                                   _TEXT("Color Scale"),
+                                   WS_CHILD | WS_VISIBLE,
+                                   0,
+                                   310,
+                                   300,
+                                   25,
+                                   hWnd,
+                                   nullptr,
+                                   hInstance,
+                                   nullptr);
+
+       if ( !hColorScaleWnd )
+           return FALSE;
+
+       ShowWindow(hColorScaleWnd, nCmdShow);
+       UpdateWindow(hColorScaleWnd);
+       ::hColorScaleWnd = hColorScaleWnd;
    }
    ShowWindow(hWnd, nCmdShow);
    UpdateWindow(hWnd);
