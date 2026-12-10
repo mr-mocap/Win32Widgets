@@ -32,7 +32,7 @@ typedef struct _ColorHexagonPart
     UNITHSVTRIPLE          color;
     NormalizedDeviceCoords indicator_location;
     BOOL                   we_are_tracking_mouse;
-    INT                    indicator_radius_in_pixels;
+    FLOAT                  indicator_radius;
 } ColorHexagonPart;
 
 typedef struct _GDIPart
@@ -45,6 +45,7 @@ typedef struct _GDIPart
     LONG      tri_height;
     HDC       hdcMem;
     HBITMAP   offscreen_bitmap;
+    INT       indicator_radius_in_pixels;
 } GDIPart;
 
 typedef struct _InternalColorHexagonState
@@ -96,10 +97,10 @@ static void ConstructColorHexagonPart(ColorHexagonPart *object)
         object->indicator_location.y = 0.0f;
     }
     object->we_are_tracking_mouse = FALSE;
-    object->indicator_radius_in_pixels = 5;
+    object->indicator_radius = 5.0f;
 }
 
-static void ConstructGDIPart(GDIPart *object, LPCREATESTRUCT create_struct, HWND hWnd)
+static void ConstructGDIPart(GDIPart *object, LPCREATESTRUCT create_struct, HWND hWnd, INT indicator_radius)
 {
     assert(object);
 
@@ -182,6 +183,7 @@ static void ConstructGDIPart(GDIPart *object, LPCREATESTRUCT create_struct, HWND
 
         ReleaseDC(hWnd, hdc);
     }
+    object->indicator_radius_in_pixels = indicator_radius;
 }
 
 static void DestructColorHexagonPart(ColorHexagonPart *object)
@@ -199,7 +201,7 @@ static void DestructColorHexagonPart(ColorHexagonPart *object)
 
     object->we_are_tracking_mouse = FALSE;
 
-    object->indicator_radius_in_pixels = -1;
+    object->indicator_radius = NAN;
 }
 
 static void DestructGDIPart(GDIPart *object)
@@ -219,6 +221,8 @@ static void DestructGDIPart(GDIPart *object)
     object->tri_width = -1;
     object->tri_height = -1;
 
+    object->indicator_radius_in_pixels = -1;
+
     BOOL deleted;
 
     deleted = DeleteObject(object->offscreen_bitmap);
@@ -237,7 +241,7 @@ static void ConstructInternalColorHexagonState(InternalColorHexagonState *object
     assert(object);
 
     ConstructColorHexagonPart(&object->generic_model);
-    ConstructGDIPart(&object->window_model, create_struct, hWnd);
+    ConstructGDIPart(&object->window_model, create_struct, hWnd, (INT)object->generic_model.indicator_radius);
 }
 
 static void DestructInternalColorHexagonState(InternalColorHexagonState *object)
@@ -594,7 +598,7 @@ static void ColorHexagonDrawColorIndicator(InternalColorHexagonState *pState)
 {
     assert(pState);
 
-    const LONG radius = pState->generic_model.indicator_radius_in_pixels;
+    const LONG radius = pState->window_model.indicator_radius_in_pixels;
 
     POINT   indicator_in_window_coords = InternalColorHexagonState_CurrentColorValueToWindowCoords(pState);
     HGDIOBJ oldBrush                   = SelectObject(pState->window_model.hdcMem, GetStockObject(WHITE_BRUSH));
