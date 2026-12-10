@@ -857,6 +857,7 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
             }
 #endif
             // TODO: Handle DPI change if necessary. This may involve resizing the control and redrawing it to accommodate the new DPI settings.
+            // https://learn.microsoft.com/cs-cz/windows/win32/hidpi/high-dpi-desktop-application-development-on-windows?redirectedfrom=MSDN
         }
         break;
     case WM_COMMAND:
