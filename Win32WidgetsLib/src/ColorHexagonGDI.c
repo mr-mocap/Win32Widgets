@@ -1,5 +1,5 @@
-#include "Win32Widgets/ColorHexagonGDI.h"
-#include "Win32Widgets/CoordinateSystems.h"
+#include <Win32Widgets/ColorHexagonGDI.h>
+#include <Win32Widgets/CoordinateSystems.h>
 #include <windowsx.h>
 #include <tchar.h>
 #include <stdio.h>
@@ -27,12 +27,7 @@
 // we lay out a matrix in column-major order (i.e. last index is
 // the components of a column) in memory (since those are the basis vectors)
 
-typedef struct tagMatrix2x3F
-{
-    FLOAT m[3][2];
-} Matrix2x3F;
-
-typedef struct tagColorHexagonPart
+typedef struct _ColorHexagonPart
 {
     UNITHSVTRIPLE          color;
     NormalizedDeviceCoords indicator_location;
@@ -40,7 +35,7 @@ typedef struct tagColorHexagonPart
     INT                    indicator_radius_in_pixels;
 } ColorHexagonPart;
 
-typedef struct tagGDIPart
+typedef struct _GDIPart
 {
     TRIVERTEX vertex[7];
     POINT     center;
@@ -52,7 +47,7 @@ typedef struct tagGDIPart
     HBITMAP   offscreen_bitmap;
 } GDIPart;
 
-typedef struct tagInternalColorHexagonState
+typedef struct _InternalColorHexagonState
 {
     ColorHexagonPart generic_model;
     GDIPart          window_model;
@@ -81,20 +76,9 @@ const GRADIENT_TRIANGLE HexagonTriangles[6] = {
     { 5, 0, 6 }
 };
 
-static FLOAT Clamp(FLOAT input, FLOAT lower_bound, FLOAT upper_bound)
+static UNITPOINT ConvertRGBToWidgetUnitCoords(UNITRGBTRIPLE rgb)
 {
-    return fminf( fmaxf(input, lower_bound), upper_bound );
-}
-
-static POINTF Multiply2x3MatrixByUnitRGBTriple(Matrix2x3F left_matrix, UNITRGBTRIPLE vector_3x1)
-{
-    POINTF scaled_red_column   = { .x = left_matrix.m[0][0] * vector_3x1.red,   .y = left_matrix.m[0][1] * vector_3x1.red   };
-    POINTF scaled_green_column = { .x = left_matrix.m[1][0] * vector_3x1.green, .y = left_matrix.m[1][1] * vector_3x1.green };
-    POINTF scaled_blue_column  = { .x = left_matrix.m[2][0] * vector_3x1.blue,  .y = left_matrix.m[2][1] * vector_3x1.blue  };
-    POINTF retval              = { .x = scaled_red_column.x + scaled_green_column.x + scaled_blue_column.x,
-                                   .y = scaled_red_column.y + scaled_green_column.y + scaled_blue_column.y };
-
-    return retval;
+    return Multiply2x3MatrixByColumnVector(UNITRGB_TO_WIDGET_UNIT_XY_MATRIX, (ColumnVector3F){ .x = rgb.red, .y = rgb.green, .z = rgb.blue });
 }
 
 static void ConstructColorHexagonPart(ColorHexagonPart *object)
@@ -384,8 +368,8 @@ static POINT InternalColorHexagonState_CurrentColorValueToWindowCoords(const Int
 
     // Calculate the unit_point in the normalized coordinate system of the hexagon.
     // The Value part of the HSV color will end up scaling the hexagon, so we need to account for that.
-    UNITPOINT        unit_point = Multiply2x3MatrixByUnitRGBTriple(UNITRGB_TO_WIDGET_UNIT_XY_MATRIX,
-                                                                   rgb_value);
+    UNITPOINT        unit_point = ConvertRGBToWidgetUnitCoords(rgb_value);
+
     // The unit_point is scaled by the Value component of HSV,
     // so we need to bring it back to the original range of the hexagon by multiplying by 1/value.
     // Basically we are projecting the hexagon size back to the original size (value of 1.0),

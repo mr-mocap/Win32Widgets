@@ -81,3 +81,16 @@ POINT WidgetUnitCoordsToWindowCoords(NormalizedDeviceCoords input_coords, SIZE w
 
     return WidgetNormalizedCoordsToWindowCoords(normalized_coords, window_size);
 }
+
+POINTF Multiply2x3MatrixByColumnVector(Matrix2x3F left_matrix, ColumnVector3F vector)
+{
+    POINTF scaled_first_column  = { .x = left_matrix.m[0][0] * vector.x, .y = left_matrix.m[0][1] * vector.x };
+    POINTF scaled_second_column = { .x = left_matrix.m[1][0] * vector.y, .y = left_matrix.m[1][1] * vector.y };
+    POINTF scaled_third_column  = { .x = left_matrix.m[2][0] * vector.z, .y = left_matrix.m[2][1] * vector.z };
+
+    POINTF retval               = { .x = scaled_first_column.x + scaled_second_column.x + scaled_third_column.x,
+                                    .y = scaled_first_column.y + scaled_second_column.y + scaled_third_column.y };
+
+    return retval;
+}
+

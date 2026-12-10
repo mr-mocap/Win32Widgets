@@ -163,3 +163,8 @@ BOOL IsValidUnitHSVTriple(UNITHSVTRIPLE hsv)
            IsNormalized(hsv.saturation) &&
            IsNormalized(hsv.value);
 }
+
+FLOAT Clamp(FLOAT input, FLOAT lower_bound, FLOAT upper_bound)
+{
+    return fminf( fmaxf(input, lower_bound), upper_bound );
+}

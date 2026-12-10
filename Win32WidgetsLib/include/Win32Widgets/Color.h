@@ -69,10 +69,6 @@ UNITRGBTRIPLE UnitHSVTripleToUnitRGBTriple(UNITHSVTRIPLE hsv_color);
 UNITHSVTRIPLE UnitRGBTripleToUnitHSVTriple(UNITRGBTRIPLE rgb_color);
 /// @}  [Conversions]
 
-FLOAT UnitRGBTripleMaxComponent(UNITRGBTRIPLE rgb_color);
-FLOAT UnitRGBTripleMinComponent(UNITRGBTRIPLE rgb_color);
-FLOAT UnitRGBTripleRange(UNITRGBTRIPLE rgb_color);
-
 /** @name Validity Checking
  *  @{
  */
@@ -106,6 +102,16 @@ BOOL IsValidUnitRGBTriple(UNITRGBTRIPLE rgb);
  *  @note A normalized value is one that falls within the inclusive range of 0.0 to 1.0.
  */
 BOOL IsValidUnitHSVTriple(UNITHSVTRIPLE hsv);
+/// @}
+
+/** @name Color Utilities
+ *  @{
+ */
+FLOAT Clamp(FLOAT input, FLOAT lower_bound, FLOAT upper_bound);
+
+FLOAT UnitRGBTripleMaxComponent(UNITRGBTRIPLE rgb_color);
+FLOAT UnitRGBTripleMinComponent(UNITRGBTRIPLE rgb_color);
+FLOAT UnitRGBTripleRange(UNITRGBTRIPLE rgb_color);
 /// @}
 
 #ifdef __cplusplus

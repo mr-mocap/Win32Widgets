@@ -21,7 +21,13 @@
 extern "C" {
 #endif
 
-typedef struct tagUNITPOINT
+/** @name Types
+ *  @{
+ */
+
+ /** Represents a point in normalized coordinates, with x and y values in the range 0.0 to 1.0.
+  */
+typedef struct _UNITPOINT
 {
     FLOAT  x;
     FLOAT  y;
@@ -38,12 +44,30 @@ typedef struct tagUNITPOINT
   NEAR *NPWIDGETNORMALIZEDCOORDS,
   FAR  *LPWIDGETNORMALIZEDCOORDS;
 
-// -1 to 1 range for x and y, with (0,0) being the center of the widget
-typedef struct tagWidgetUnitCoords
+/** Represents normalized device coordinates in the range -1.0 to 1.0 for both x and y.
+ */
+typedef struct _NormalizedDeviceCoords
 {
     FLOAT x;
     FLOAT y;
 } NormalizedDeviceCoords;
+
+/** Represents a 2x3 matrix of floating-point values.
+ *
+ *  @note The matrix is stored in column-major order, meaning that the last index corresponds to the components of a column.
+ */
+typedef struct _Matrix2x3F
+{
+    FLOAT m[3][2];
+} Matrix2x3F;
+
+typedef struct _ColumnVector3F
+{
+    FLOAT x;
+    FLOAT y;
+    FLOAT z;
+} ColumnVector3F;
+/// @}
 
 /** @name Checks for Normalized Values
  *  @{
@@ -71,6 +95,9 @@ BOOL WidgetNormalizedCoords_IsNormalized(WIDGETNORMALIZEDCOORDS object);
 
 BOOL SizeIsPositive(SIZE window_size);
 
+/** @name Coordinate Conversion Functions
+ *  @{
+ */
 WIDGETNORMALIZEDCOORDS WindowCoordsToWidgetNormalizedCoords(POINT point, SIZE window_size);
 POINT WidgetNormalizedCoordsToWindowCoords(WIDGETNORMALIZEDCOORDS coords, SIZE window_size);
 
@@ -79,6 +106,9 @@ WIDGETNORMALIZEDCOORDS WidgetUnitCoordsToWidgetNormalizedCoords(NormalizedDevice
 
 NormalizedDeviceCoords WindowCoordsToWidgetUnitCoords(POINT point, SIZE window_size);
 POINT WidgetUnitCoordsToWindowCoords(NormalizedDeviceCoords object, SIZE window_size);
+
+POINTF Multiply2x3MatrixByColumnVector(Matrix2x3F left_matrix, ColumnVector3F vector);
+/// @}
 
 #ifdef __cplusplus
 }
