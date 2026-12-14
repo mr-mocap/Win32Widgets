@@ -9,20 +9,29 @@
 
 #define OUTPUT_DEBUG_INFO !NDEBUG
 #define RETRIEVE_USER_DATA(hwnd) ((InternalColorScaleState *)GetWindowLongPtr(hwnd, GWLP_USERDATA))
+#define RETRIEVE_SAMPLES(create_struct) ((PColorScaleSamples)create_struct->lpCreateParamss)
 
 // For GradientFill
 #pragma comment(lib, "Msimg32")
+
+typedef struct _Vertices
+{
+    INT       vertex_count;
+    TRIVERTEX vertex[]; // Use the FAM (flexible array technique) introduced in C99
+} Vertices, *PVertices;
 
 typedef struct _ColorScalePart
 {
     FLOAT indicator_location;
     BOOL  we_are_tracking_mouse;
+    PColorScaleSamples samples;
 } ColorScalePart;
 
 typedef struct _GDIPart
 {
     HDC       hdcMem;
     HBITMAP   offscreen_bitmap;
+    PVertices vertices;
 } GDIPart;
 
 typedef struct _InternalColorScaleState
@@ -37,12 +46,96 @@ typedef struct _InternalColorScaleState
 const LPCWSTR ColorScaleGDIClassName = _TEXT("ColorScaleGDI");
 /// @}
 
-static void ConstructColorScalePart(ColorScalePart *object)
+// Function Declarations
+void ColorScaleRenderToOffscreen(HWND , InternalColorScaleState *);
+
+static void ConstructColorScalePart(ColorScalePart *object, PColorScaleSamples s)
 {
     assert(object);
 
     object->indicator_location = 0.0f;
     object->we_are_tracking_mouse = FALSE;
+    object->samples = s;
+}
+
+static void ConstructVertices(PVertices vertices, PColorScaleSamples samples)
+{
+    assert(samples->count >= 2);
+
+    SIZE window_size;
+    INT chunks = samples->count - 1;
+    INT v_count = 2 * chunks;
+
+    vertices->vertex_count = v_count;
+
+    // Move by chunks (pairs of samples)...
+    for (INT chunk = 0; i < chunks; ++chunk)
+    {
+        INT corresponding_sample_index = chunk * 2;
+
+        // Upper-Left
+        {
+            PTRIVERTEX        upper_left_vertex = &vertices->vertex[chunk];
+            PColorScaleSample s                 = &samples->sample[corresponding_sample_index];
+            Color16RGBTriple  color16_rgbtriple = UnitRGBTripleToColor16RGBTriple( s->color );
+
+            upper_left_vertex->x = (LONG)(s->percentage * window_size.cx);
+            upper_left_vertex->y = 0;
+            upper_left_vertex->Red   = color16_rgbtriple.red;
+            upper_left_vertex->Green = color16_rgbtriple.green;
+            upper_left_vertex->Blue  = color16_rgbtriple.blue;
+            upper_left_vertex->Alpha = 0x0000;
+        }
+        
+        // Lower-Right
+        {
+            PTRIVERTEX        lower_right_vertex = &vertices->vertex[chunk + 1];
+            PColorScaleSample s                  = &samples->sample[corresponding_sample_index + 1];
+            Color16RGBTriple  color16_rgbtriple = UnitRGBTripleToColor16RGBTriple( s->color );
+
+            lower_right_vertex->x = (LONG)(s->percentage * window_size.cy);
+            lower_right_vertex->y = window_size.cy;
+            lower_right_vertex->Red = color16_rgbtriple.red;
+            lower_right_vertex->Green = color16_rgbtriple.green;
+            lower_right_vertex->Blue = color16_rgbtriple.blue;
+            lower_right_vertex->Alpha = 0x0000;
+        }
+    }
+}
+
+static void DestructVertices(PVertices vertices)
+{
+    TRIVERTEX empyt_vert = {
+        .x = 0,
+        .y = 0,
+        .Red = 0,
+        .Green = 0,
+        .Blue = 0,
+        .Alpha = 0
+    };
+
+    for (i = 0; i < vertices->vertex_count; ++i)
+    {
+        PTRIVERTEX current_vertex = &vertices->vertex[i];
+
+        *current_vertex = empty_vert;
+    }
+    vertices->vertex_count = 0;
+}
+
+static PVertices NewVertices(PColorScaleSamples samples)
+{
+    INT       v_count = 2 * samples->count - 1;
+    PVertices vertices = (PVertices)malloc( sizeof(*vertices) + v_count * sizeof(TRIVERTEX) );
+
+    ConstructVertices(vertices, samples);
+    return vertices;
+}
+
+static void DeleteVertices(PVertices vertices)
+{
+    DestructVertices(vertices);
+    free(vertices);
 }
 
 static void ConstructGDIPart(GDIPart *object, LPCREATESTRUCT create_struct, HWND hWnd)
@@ -60,6 +153,16 @@ static void ConstructGDIPart(GDIPart *object, LPCREATESTRUCT create_struct, HWND
 
         ReleaseDC(hWnd, hdc);
     }
+    {
+        PColorScaleSamples samps = RETRIEVE_SAMPLES(create_struct);
+
+        PVertices new_verts = NewVertices(samps);
+
+        // Checks here...
+        assert(new_verts);
+
+        object->vertices = new_verts;
+    }
 }
 
 static void DestructColorScalePart(ColorScalePart *object)
@@ -68,11 +171,19 @@ static void DestructColorScalePart(ColorScalePart *object)
 
     object->indicator_location = NAN;
     object->we_are_tracking_mouse = FALSE;
+
+    ColorScaleGDIDeleteSamples(object->samples);
+    object->samples = NULL;
 }
 
 static void DestructGDIPart(GDIPart *object)
 {
     assert(object);
+
+    {
+        DeleteVertices(object->vertices);
+        object->vertices = NULL;
+    }
 
     BOOL deleted;
 
@@ -91,7 +202,7 @@ static void ConstructInternalColorScaleState(InternalColorScaleState *object, HW
 {
     assert(object);
 
-    ConstructColorScalePart(&object->generic_model);
+    ConstructColorScalePart(&object->generic_model, (PColorScaleSamples)create_struct->lpCreateParams);
     ConstructGDIPart(&object->window_model, create_struct, hWnd);
 }
 
@@ -121,6 +232,19 @@ void InternalColorScaleState_SetSize(InternalColorScaleState *object, SIZE new_w
 {
     assert(object);
 
+    // Recreate the offscreen bitmap
+    DeleteObject(object->window_model.offscreen_bitmap); // First, destroy the old bitmap and memory device context
+
+    // Now recreate it...
+    {
+        HDC hdc = GetDC(hWnd);
+
+        object->window_model.offscreen_bitmap = CreateCompatibleBitmap(hdc, new_window_size.cx, new_window_size.cy);
+
+        ReleaseDC(hWnd, hdc);
+    }
+
+    ColorScaleRenderToOffscreen(hWnd, object);
 }
 
 static void OnSize(HWND hWnd, UINT state, int width, int height)
@@ -441,6 +565,37 @@ static LRESULT CALLBACK ColorScaleWndProc(HWND hWnd, UINT message, WPARAM wParam
     return 0;
 }
 
+static void ColorScaleRenderToOffscreen(HWND hWnd, InternalColorScaleState *object)
+{
+    assert(object);
+
+    RECT    window_rect;
+    HGDIOBJ oldBrush = SelectObject(object->window_model.hdcMem, object->window_model.offscreen_bitmap);
+
+    GetClientRect(hWnd, &window_rect);
+
+    // Erase the background of the window
+    {
+        HBRUSH  hbrBkGnd;
+
+        hbrBkGnd = CreateSolidBrush( GetSysColor(COLOR_WINDOW) );
+        FillRect(object->window_model.hdcMem, &window_rect, hbrBkGnd);
+        DeleteObject(hbrBkGnd);
+    }
+
+    // Render the scale
+    {
+        SetBkMode(object->window_model.hdcMem, TRANSPARENT);
+
+        // Use the state to draw the hexagon
+        GradientFill(object->window_model.hdcMem, (PTRIVERTEX)&(object->window_model.vertex), 7, (PVOID)HexagonTriangles, 6, GRADIENT_FILL_TRIANGLE);
+
+        // Draw the color indicator based on the current HSV color
+        //ColorHexagonDrawColorIndicator(object);
+    }
+    SelectObject(object->window_model.hdcMem, oldBrush);
+}
+
 ATOM ColorScaleGDIRegisterClass(HINSTANCE hInstance)
 {
     WNDCLASSEXW wcex = { };
@@ -460,4 +615,84 @@ ATOM ColorScaleGDIRegisterClass(HINSTANCE hInstance)
 BOOL ColorScaleGDIUnregisterClass(HINSTANCE hInstance)
 {
     return UnregisterClass(ColorScaleGDIClassName, hInstance);
+}
+
+PColorScaleSamples ColorScaleGDINewSamples(INT sample_count)
+{
+    // At LEAST 2 samples are necessary...
+    if ( sample_count <= 1 )
+        return NULL;
+
+    PColorScaleSamples samples = (PColorScaleSamples)malloc( sizeof(*samples) + sample_count * sizeof(ColorScaleSample) );
+
+    samples->count = sample_count;
+    for (INT i = 0; i < sample_count; ++i)
+    {
+        FLOAT p = (FLOAT)i / (FLOAT)sample_count;
+
+        samples->sample[i].percentage = p;
+        samples->sample[i].color = UNITRGB_WHITE;
+    }
+    return samples;
+}
+
+PColorScaleSamples ColorScaleGDINewSamples_2Color(UNITRGBTRIPLE left_color, UNITRGBTRIPLE right_color)
+{
+    PColorScaleSamples samples = (PColorScaleSamples)malloc( sizeof(*samples) + 2 * sizeof(ColorScaleSample) );
+
+    samples->count = 2;
+
+    samples->sample[0].percentage = 0.0f;
+    samples->sample[0].color = left_color;
+
+    samples->sample[1].percentage = 1.0f;
+    samples->sample[1].color = right_color;
+
+    return samples;
+}
+
+PColorScaleSamples ColorScaleGDINewSamples_6Color(UNITRGBTRIPLE color_one,
+                                                  UNITRGBTRIPLE color_two,
+                                                  UNITRGBTRIPLE color_three,
+                                                  UNITRGBTRIPLE color_four,
+                                                  UNITRGBTRIPLE color_five,
+                                                  UNITRGBTRIPLE color_six)
+{
+    PColorScaleSamples samples = (PColorScaleSamples)malloc( sizeof(*samples) + 6 * sizeof(ColorScaleSample) );
+
+    samples->count = 6;
+
+    samples->sample[0].percentage = 0.0f;
+    samples->sample[0].color = color_one;
+
+    samples->sample[1].percentage = 1.0f / 6.0f;
+    samples->sample[1].color = color_two;
+
+    samples->sample[2].percentage = 2.0f / 6.0f;
+    samples->sample[2].color = color_three;
+
+    samples->sample[3].percentage = 3.0f / 6.0f;
+    samples->sample[3].color = color_four;
+
+    samples->sample[4].percentage = 4.0f / 6.0f;
+    samples->sample[4].color = color_five;
+
+    samples->sample[4].percentage = 1.0f;
+    samples->sample[4].color = color_six;
+
+    return samples;
+}
+
+void ColorScaleGDIDeleteSamples(PColorScaleSamples samples)
+{
+    for ( INT i = 0; i < samples->count; ++i)
+    {
+        samples->sample[i].percentage = NAN;
+
+        samples->sample[i].color.red   = NAN;
+        samples->sample[i].color.green = NAN;
+        samples->sample[i].color.blue  = NAN;
+    }
+    samples->count = 0;
+    free(samples);
 }
