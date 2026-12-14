@@ -125,6 +125,8 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 
    // Create the ColorHexagon window
    {
+       PColorScaleSamples samples = ColorScaleGDINewSamples_2Color(UNITRGB_WHITE, UNITRGB_RED);
+
        HWND hColorHexagonWnd = CreateWindow(
                                    ColorHexagonGDIClassName,
                                    _TEXT("Color Hexagon"),
@@ -136,7 +138,7 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
                                    hWnd,
                                    nullptr,
                                    hInstance,
-                                   nullptr);
+                                   samples);
        
        if ( !hColorHexagonWnd )
            return FALSE;
