@@ -20,6 +20,7 @@ INT_PTR CALLBACK    About(HWND, UINT, WPARAM, LPARAM);
 
 HWND hColorHexagonWnd = nullptr;
 HWND hColorScaleWnd = nullptr;
+INT  hColorScaleHeight = 25;
 
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                      _In_opt_ HINSTANCE hPrevInstance,
@@ -150,6 +151,8 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 
    // Create the ColorScale window
    {
+       PColorScaleSamples samples = ColorScaleGDINewSamples_2Color(UNITRGB_WHITE, UNITRGB_RED);
+
        HWND hColorScaleWnd = CreateWindow(
                                    ColorScaleGDIClassName,
                                    _TEXT("Color Scale"),
@@ -157,11 +160,11 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
                                    0,
                                    310,
                                    300,
-                                   25,
+                                   hColorScaleHeight,
                                    hWnd,
                                    nullptr,
                                    hInstance,
-                                   nullptr);
+                                   samples);
 
        if ( !hColorScaleWnd )
            return FALSE;
@@ -225,7 +228,15 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                 0,
                 0,
                 width,
-                height,
+                height - hColorScaleHeight,
+                TRUE
+            );
+            MoveWindow(
+                hColorScaleWnd,
+                0,
+                height - hColorScaleHeight,
+                width,
+                hColorScaleHeight,
                 TRUE
             );
         }
