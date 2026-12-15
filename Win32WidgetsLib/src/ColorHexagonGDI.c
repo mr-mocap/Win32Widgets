@@ -687,7 +687,10 @@ static void ColorHexagonRenderToOffscreen(HWND hWnd, InternalColorHexagonState *
         SetBkMode(object->window_model.hdcMem, TRANSPARENT);
 
         // Use the state to draw the hexagon
-        GradientFill(object->window_model.hdcMem, (PTRIVERTEX)&(object->window_model.vertex), 7, (PVOID)HexagonTriangles, 6, GRADIENT_FILL_TRIANGLE);
+        GradientFill(object->window_model.hdcMem,
+                     (PTRIVERTEX)&(object->window_model.vertex), 7,
+                     (PVOID)HexagonTriangles, 6,
+                     GRADIENT_FILL_TRIANGLE);
 
         // Draw the color indicator based on the current HSV color
         ColorHexagonDrawColorIndicator(object);
