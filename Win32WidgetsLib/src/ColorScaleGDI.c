@@ -75,63 +75,59 @@ static void ConstructColorScalePart(ColorScalePart *object, PColorScaleSamples s
 static void ConstructVertices(PVertices vertex, PColorScaleSamples samples)
 {
     assert(samples->count >= 2);
-    assert(vertex->vertex_count == samples->count);
+    assert(vertex->vertex_count == (2 * (samples->count - 1)));
     assert(vertex->rect_count == (samples->count - 1));
 
-    // The TRIVERTEX part...
-    // Set the colors...
-    for ( size_t i = 0; i < vertex->vertex_count; ++i )
+    // Each gradient rectangle needs independent upper-left and lower-right vertices.
+    for ( size_t i = 0; i < vertex->rect_count; ++i )
     {
-        PTRIVERTEX       ptv = &vertex->vertex[i];
-        Color16RGBTriple color16_rgbtriple = UnitRGBTripleToColor16RGBTriple(samples->sample[i].color);
+        PTRIVERTEX upper_left_vertex  = &vertex->vertex[2 * i];
+        PTRIVERTEX lower_right_vertex = &vertex->vertex[2 * i + 1];
+        Color16RGBTriple upper_left_color  = UnitRGBTripleToColor16RGBTriple(samples->sample[i].color);
+        Color16RGBTriple lower_right_color = UnitRGBTripleToColor16RGBTriple(samples->sample[i + 1].color);
 
-        // Default values for now...
-        ptv->x = 0;
-        ptv->y = 0;
+        upper_left_vertex->x = 0;
+        upper_left_vertex->y = 0;
+        upper_left_vertex->Red   = upper_left_color.red;
+        upper_left_vertex->Green = upper_left_color.green;
+        upper_left_vertex->Blue  = upper_left_color.blue;
+        upper_left_vertex->Alpha = 0x0000;
 
-        ptv->Red   = color16_rgbtriple.red;
-        ptv->Green = color16_rgbtriple.green;
-        ptv->Blue  = color16_rgbtriple.blue;
-        ptv->Alpha = 0x0000;
+        lower_right_vertex->x = 0;
+        lower_right_vertex->y = 0;
+        lower_right_vertex->Red   = lower_right_color.red;
+        lower_right_vertex->Green = lower_right_color.green;
+        lower_right_vertex->Blue  = lower_right_color.blue;
+        lower_right_vertex->Alpha = 0x0000;
     }
 
-    // The GRADIENT_RECT part...
-    // NOTE: This will remain constant during the object's lifetime.
+    // The GRADIENT_RECT part remains constant during the object's lifetime.
     for ( ULONG i = 0; i < vertex->rect_count; ++i )
     {
         PGRADIENT_RECT pgr = &vertex->rect[i];
 
-        pgr->UpperLeft  = (ULONG)i;
-        pgr->LowerRight = (ULONG)(i + 1);
+        pgr->UpperLeft  = 2 * i;
+        pgr->LowerRight = 2 * i + 1;
     }
 }
 
 static void RecomputeVertexCoords(PVertices vertex, PColorScaleSamples samples, SIZE window_size)
 {
     assert(samples->count >= 2);
-    assert(vertex->vertex_count == samples->count);
+    assert(vertex->vertex_count == 2 * (samples->count - 1));
+    assert(vertex->rect_count == (samples->count - 1));
 
-    for (ULONG chunk = 0; chunk < vertex->vertex_count; ++chunk)
+    for (size_t segment = 0; segment < vertex->rect_count; ++segment)
     {
-        INT corresponding_sample_index = chunk * 2;
+        PColorScaleSample first_sample  = &samples->sample[segment];
+        PColorScaleSample second_sample = &samples->sample[segment + 1];
+        PTRIVERTEX upper_left_vertex  = &vertex->vertex[2 * segment];
+        PTRIVERTEX lower_right_vertex = &vertex->vertex[2 * segment + 1];
 
-        // Upper-Left
-        {
-            PTRIVERTEX        upper_left_vertex = &vertex->vertex[chunk];
-            PColorScaleSample s                 = &samples->sample[corresponding_sample_index];
-
-            upper_left_vertex->x = (LONG)(s->percentage * window_size.cx);
-            upper_left_vertex->y = 0;
-        }
-        
-        // Lower-Right
-        {
-            PTRIVERTEX        lower_right_vertex = &vertex->vertex[chunk + 1];
-            PColorScaleSample s                  = &samples->sample[corresponding_sample_index + 1];
-
-            lower_right_vertex->x = (LONG)(s->percentage * window_size.cx);
-            lower_right_vertex->y = window_size.cy;
-        }
+        upper_left_vertex->x = (LONG)(first_sample->percentage * window_size.cx);
+        upper_left_vertex->y = 0;
+        lower_right_vertex->x = (LONG)(second_sample->percentage * window_size.cx);
+        lower_right_vertex->y = window_size.cy;
     }
 }
 
@@ -177,13 +173,15 @@ static PVertices NewVertices(PColorScaleSamples samples)
 {
     // Allocate as one chunk of memory and adjust pointers into the
     // appropriate place...
-    size_t vertex_count  = samples->count;
     size_t rect_count    = samples->count - 1;
+    size_t vertex_count  = 2 * rect_count;
 
-    size_t off_vertices = ALIGN_UP(sizeof(Vertices), _Alignof(TRIVERTEX));
-    size_t off_mesh     = ALIGN_UP(off_vertices + vertex_count * sizeof(TRIVERTEX),
-                                   _Alignof(GRADIENT_RECT));
-    size_t total_size = off_mesh + rect_count * sizeof(GRADIENT_RECT);
+    size_t off_vertices  = ALIGN_UP(sizeof(Vertices), _Alignof(TRIVERTEX));
+    size_t vertices_size = vertex_count * sizeof(TRIVERTEX);
+    size_t off_mesh      = ALIGN_UP(off_vertices + vertices_size,
+                                    _Alignof(GRADIENT_RECT));
+    size_t mesh_size  = rect_count * sizeof(GRADIENT_RECT);
+    size_t total_size = off_mesh + mesh_size;
 
     PVertices pv = malloc(total_size);
 
@@ -191,8 +189,8 @@ static PVertices NewVertices(PColorScaleSamples samples)
     {
         pv->vertex_count = vertex_count;
         pv->rect_count   = rect_count;
-        pv->vertex = (PTRIVERTEX)((char *)pv + off_vertices);
-        pv->rect     = (PGRADIENT_RECT)((char *)pv + off_mesh);
+        pv->vertex       = (PTRIVERTEX)((size_t)pv + off_vertices);
+        pv->rect         = (PGRADIENT_RECT)((size_t)pv + off_mesh);
 
         ConstructVertices(pv, samples);
     }
@@ -747,8 +745,8 @@ PColorScaleSamples ColorScaleGDINewSamples_6Color(UNITRGBTRIPLE color_one,
     samples->sample[4].percentage = 4.0f / 6.0f;
     samples->sample[4].color = color_five;
 
-    samples->sample[4].percentage = 1.0f;
-    samples->sample[4].color = color_six;
+    samples->sample[5].percentage = 1.0f;
+    samples->sample[5].color = color_six;
 
     return samples;
 }
