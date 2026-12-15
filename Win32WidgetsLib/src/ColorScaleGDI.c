@@ -4,35 +4,49 @@
 #include <tchar.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <stddef.h>
 #include <assert.h>
 #include <math.h>
 
 #define OUTPUT_DEBUG_INFO !NDEBUG
 #define RETRIEVE_USER_DATA(hwnd) ((InternalColorScaleState *)GetWindowLongPtr(hwnd, GWLP_USERDATA))
-#define RETRIEVE_SAMPLES(create_struct) ((PColorScaleSamples)create_struct->lpCreateParamss)
+#define RETRIEVE_SAMPLES(cs) ((PColorScaleSamples)(cs->lpCreateParams))
+
+#define ALIGN_UP(x, a) (((x) + ((a) - 1)) & ~((a) - 1))
 
 // For GradientFill
 #pragma comment(lib, "Msimg32")
 
+//  Memory strategy:
+//  Allocate a chunk of memory big enough to hold THIS structure PLUS
+//  an array of TRIVERTEX structures AND GRADIENT_RECT structures.
+//
+//  Set 'vertices' to point to the appropriate place in memory (just after
+//  this structure) where the TRIVERTEX array will be.
+//
+//  Set 'mesh' to point to the appropriate place in memory (just after
+//  the TRIVERTEX array) where the GRADIENT_RECT array will be.
 typedef struct _Vertices
 {
-    INT       vertex_count;
-    TRIVERTEX vertex[]; // Use the FAM (flexible array technique) introduced in C99
-} Vertices, *PVertices;
+    size_t         vertex_count;
+    size_t         rect_count;
+    PTRIVERTEX     vertex;
+    PGRADIENT_RECT rect;
+} Vertices, *PVertices, *LPVertices;
 
 typedef struct _ColorScalePart
 {
     FLOAT indicator_location;
     BOOL  we_are_tracking_mouse;
     PColorScaleSamples samples;
-} ColorScalePart;
+} ColorScalePart, *PColorScalePart, *LPColorScalePart;
 
 typedef struct _GDIPart
 {
     HDC       hdcMem;
     HBITMAP   offscreen_bitmap;
-    PVertices vertices;
-} GDIPart;
+    PVertices vertex;
+} GDIPart, *PGDIPart, *LPGDIPart;
 
 typedef struct _InternalColorScaleState
 {
@@ -58,84 +72,139 @@ static void ConstructColorScalePart(ColorScalePart *object, PColorScaleSamples s
     object->samples = s;
 }
 
-static void ConstructVertices(PVertices vertices, PColorScaleSamples samples)
+static void ConstructVertices(PVertices vertex, PColorScaleSamples samples)
 {
     assert(samples->count >= 2);
+    assert(vertex->vertex_count == samples->count);
+    assert(vertex->rect_count == (samples->count - 1));
 
-    SIZE window_size;
-    INT chunks = samples->count - 1;
-    INT v_count = 2 * chunks;
+    // The TRIVERTEX part...
+    // Set the colors...
+    for ( size_t i = 0; i < vertex->vertex_count; ++i )
+    {
+        PTRIVERTEX       ptv = &vertex->vertex[i];
+        Color16RGBTriple color16_rgbtriple = UnitRGBTripleToColor16RGBTriple(samples->sample[i].color);
 
-    vertices->vertex_count = v_count;
+        // Default values for now...
+        ptv->x = 0;
+        ptv->y = 0;
 
-    // Move by chunks (pairs of samples)...
-    for (INT chunk = 0; i < chunks; ++chunk)
+        ptv->Red   = color16_rgbtriple.red;
+        ptv->Green = color16_rgbtriple.green;
+        ptv->Blue  = color16_rgbtriple.blue;
+        ptv->Alpha = 0x0000;
+    }
+
+    // The GRADIENT_RECT part...
+    // NOTE: This will remain constant during the object's lifetime.
+    {
+        for ( ULONG i = 0; i < vertex->rect_count; ++i )
+        {
+            PGRADIENT_RECT pgr = &vertex->rect[i];
+
+            pgr->UpperLeft  = (ULONG)i;
+            pgr->LowerRight = (ULONG)(i + 1);
+        }
+    }
+}
+
+static void RecomputeVertexCoords(PVertices vertex, PColorScaleSamples samples, SIZE window_size)
+{
+    assert(samples->count >= 2);
+    assert(vertex->vertex_count == samples->count);
+
+    for (ULONG chunk = 0; chunk < vertex->vertex_count; ++chunk)
     {
         INT corresponding_sample_index = chunk * 2;
 
         // Upper-Left
         {
-            PTRIVERTEX        upper_left_vertex = &vertices->vertex[chunk];
+            PTRIVERTEX        upper_left_vertex = &vertex->vertex[chunk];
             PColorScaleSample s                 = &samples->sample[corresponding_sample_index];
-            Color16RGBTriple  color16_rgbtriple = UnitRGBTripleToColor16RGBTriple( s->color );
 
             upper_left_vertex->x = (LONG)(s->percentage * window_size.cx);
             upper_left_vertex->y = 0;
-            upper_left_vertex->Red   = color16_rgbtriple.red;
-            upper_left_vertex->Green = color16_rgbtriple.green;
-            upper_left_vertex->Blue  = color16_rgbtriple.blue;
-            upper_left_vertex->Alpha = 0x0000;
         }
         
         // Lower-Right
         {
-            PTRIVERTEX        lower_right_vertex = &vertices->vertex[chunk + 1];
+            PTRIVERTEX        lower_right_vertex = &vertex->vertex[chunk + 1];
             PColorScaleSample s                  = &samples->sample[corresponding_sample_index + 1];
-            Color16RGBTriple  color16_rgbtriple = UnitRGBTripleToColor16RGBTriple( s->color );
 
-            lower_right_vertex->x = (LONG)(s->percentage * window_size.cy);
+            lower_right_vertex->x = (LONG)(s->percentage * window_size.cx);
             lower_right_vertex->y = window_size.cy;
-            lower_right_vertex->Red = color16_rgbtriple.red;
-            lower_right_vertex->Green = color16_rgbtriple.green;
-            lower_right_vertex->Blue = color16_rgbtriple.blue;
-            lower_right_vertex->Alpha = 0x0000;
         }
     }
 }
 
-static void DestructVertices(PVertices vertices)
+static void DestructVertices(PVertices vertex)
 {
-    TRIVERTEX empyt_vert = {
-        .x = 0,
-        .y = 0,
-        .Red = 0,
-        .Green = 0,
-        .Blue = 0,
-        .Alpha = 0
-    };
-
-    for (i = 0; i < vertices->vertex_count; ++i)
+    // TRIVERTEX part...
     {
-        PTRIVERTEX current_vertex = &vertices->vertex[i];
+        TRIVERTEX empty_vert = {
+            .x = 0,
+            .y = 0,
+            .Red = 0,
+            .Green = 0,
+            .Blue = 0,
+            .Alpha = 0
+        };
 
-        *current_vertex = empty_vert;
+        for ( size_t i = 0; i < vertex->vertex_count; ++i )
+        {
+            PTRIVERTEX current_vertex = &vertex->vertex[i];
+
+            *current_vertex = empty_vert;
+        }
+        vertex->vertex_count = 0;
     }
-    vertices->vertex_count = 0;
+
+    // GRADIENT_RECT part...
+    {
+        GRADIENT_RECT empty_rect = {
+            .UpperLeft  = 0,
+            .LowerRight = 0
+        };
+
+        for ( size_t i = 0; i < vertex->rect_count; ++i )
+        {
+            PGRADIENT_RECT pgr = &vertex->rect[i];
+
+            *pgr = empty_rect;
+        }
+    }
 }
 
 static PVertices NewVertices(PColorScaleSamples samples)
 {
-    INT       v_count = 2 * samples->count - 1;
-    PVertices vertices = (PVertices)malloc( sizeof(*vertices) + v_count * sizeof(TRIVERTEX) );
+    // Allocate as one chunk of memory and adjust pointers into the
+    // appropriate place...
+    size_t vertex_count  = samples->count;
+    size_t rect_count    = samples->count - 1;
 
-    ConstructVertices(vertices, samples);
-    return vertices;
+    size_t off_vertices = ALIGN_UP(sizeof(Vertices), _Alignof(TRIVERTEX));
+    size_t off_mesh     = ALIGN_UP(off_vertices + vertex_count * sizeof(TRIVERTEX),
+                                   _Alignof(GRADIENT_RECT));
+    size_t total_size = off_mesh + rect_count * sizeof(GRADIENT_RECT);
+
+    PVertices pv = malloc(total_size);
+
+    if ( pv )
+    {
+        pv->vertex_count = vertex_count;
+        pv->rect_count   = rect_count;
+        pv->vertex = (PTRIVERTEX)((char *)pv + off_vertices);
+        pv->rect     = (PGRADIENT_RECT)((char *)pv + off_mesh);
+
+        ConstructVertices(pv, samples);
+    }
+    return pv; // Yes, returning NULL is ok
 }
 
-static void DeleteVertices(PVertices vertices)
+static void DeleteVertices(PVertices vertex)
 {
-    DestructVertices(vertices);
-    free(vertices);
+    DestructVertices(vertex);
+    free(vertex);
 }
 
 static void ConstructGDIPart(GDIPart *object, LPCREATESTRUCT create_struct, HWND hWnd)
@@ -159,9 +228,8 @@ static void ConstructGDIPart(GDIPart *object, LPCREATESTRUCT create_struct, HWND
         PVertices new_verts = NewVertices(samps);
 
         // Checks here...
-        assert(new_verts);
 
-        object->vertices = new_verts;
+        object->vertex = new_verts;
     }
 }
 
@@ -181,8 +249,8 @@ static void DestructGDIPart(GDIPart *object)
     assert(object);
 
     {
-        DeleteVertices(object->vertices);
-        object->vertices = NULL;
+        DeleteVertices(object->vertex);
+        object->vertex = NULL;
     }
 
     BOOL deleted;
@@ -244,6 +312,7 @@ void InternalColorScaleState_SetSize(InternalColorScaleState *object, SIZE new_w
         ReleaseDC(hWnd, hdc);
     }
 
+    RecomputeVertexCoords(object->window_model.vertex, object->generic_model.samples, new_window_size);
     ColorScaleRenderToOffscreen(hWnd, object);
 }
 
@@ -588,7 +657,12 @@ static void ColorScaleRenderToOffscreen(HWND hWnd, InternalColorScaleState *obje
         SetBkMode(object->window_model.hdcMem, TRANSPARENT);
 
         // Use the state to draw the hexagon
-        GradientFill(object->window_model.hdcMem, (PTRIVERTEX)&(object->window_model.vertex), 7, (PVOID)HexagonTriangles, 6, GRADIENT_FILL_TRIANGLE);
+        GradientFill(object->window_model.hdcMem,
+                     object->window_model.vertex->vertex,
+                     (ULONG)object->window_model.vertex->vertex_count,
+                     object->window_model.vertex->rect,
+                     (ULONG)object->window_model.vertex->rect_count,
+                     GRADIENT_FILL_RECT_H);
 
         // Draw the color indicator based on the current HSV color
         //ColorHexagonDrawColorIndicator(object);
