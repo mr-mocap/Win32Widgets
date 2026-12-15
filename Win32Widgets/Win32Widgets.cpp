@@ -19,8 +19,10 @@ LRESULT CALLBACK    WndProc(HWND, UINT, WPARAM, LPARAM);
 INT_PTR CALLBACK    About(HWND, UINT, WPARAM, LPARAM);
 
 HWND hColorHexagonWnd = nullptr;
-HWND hColorScaleWnd = nullptr;
+HWND hColorScaleSaturationWnd = nullptr;
+HWND hColorScaleHueWnd = nullptr;
 INT  hColorScaleHeight = 25;
+INT  VerticalMargin = 10;
 
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                      _In_opt_ HINSTANCE hPrevInstance,
@@ -149,16 +151,16 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
        ::hColorHexagonWnd = hColorHexagonWnd;
    }
 
-   // Create the ColorScale window
+   // Create the ColorScale window for the Hue
    {
-       PColorScaleSamples samples = ColorScaleGDINewSamples_2Color(UNITRGB_WHITE, UNITRGB_RED);
+       PColorScaleSamples samples = ColorScaleGDINewSamples_HueValues();
 
-       HWND hColorScaleWnd = CreateWindow(
+       HWND hColorScaleHueWnd = CreateWindow(
                                    ColorScaleGDIClassName,
-                                   _TEXT("Color Scale"),
+                                   _TEXT("Hue Color Scale"),
                                    WS_CHILD | WS_VISIBLE,
                                    0,
-                                   310,
+                                   310 + VerticalMargin,
                                    300,
                                    hColorScaleHeight,
                                    hWnd,
@@ -166,12 +168,37 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
                                    hInstance,
                                    samples);
 
-       if ( !hColorScaleWnd )
+       if ( !hColorScaleHueWnd )
            return FALSE;
 
-       ShowWindow(hColorScaleWnd, nCmdShow);
-       UpdateWindow(hColorScaleWnd);
-       ::hColorScaleWnd = hColorScaleWnd;
+       ShowWindow(hColorScaleHueWnd, nCmdShow);
+       UpdateWindow(hColorScaleHueWnd);
+       ::hColorScaleHueWnd = hColorScaleHueWnd;
+   }
+
+   // Create the ColorScale window for the Saturation
+   {
+       PColorScaleSamples samples = ColorScaleGDINewSamples_2Color(UNITRGB_WHITE, UNITRGB_RED);
+
+       HWND hColorScaleSaturationWnd = CreateWindow(
+                                   ColorScaleGDIClassName,
+                                   _TEXT("Saturation Color Scale"),
+                                   WS_CHILD | WS_VISIBLE,
+                                   0,
+                                   310 + VerticalMargin + hColorScaleHeight + VerticalMargin,
+                                   300,
+                                   hColorScaleHeight,
+                                   hWnd,
+                                   nullptr,
+                                   hInstance,
+                                   samples);
+
+       if ( !hColorScaleSaturationWnd )
+           return FALSE;
+
+       ShowWindow(hColorScaleSaturationWnd, nCmdShow);
+       UpdateWindow(hColorScaleSaturationWnd);
+       ::hColorScaleSaturationWnd = hColorScaleSaturationWnd;
    }
    ShowWindow(hWnd, nCmdShow);
    UpdateWindow(hWnd);
@@ -223,18 +250,28 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             int width = LOWORD(lParam);
             int height = HIWORD(lParam);
 
+            int hex_height = height - 2 * hColorScaleHeight - 2 * VerticalMargin;
+
             MoveWindow(
                 hColorHexagonWnd,
                 0,
                 0,
                 width,
-                height - hColorScaleHeight,
+                hex_height,
                 TRUE
             );
             MoveWindow(
-                hColorScaleWnd,
+                hColorScaleHueWnd,
                 0,
-                height - hColorScaleHeight,
+                hex_height + VerticalMargin,
+                width,
+                hColorScaleHeight,
+                TRUE
+            );
+            MoveWindow(
+                hColorScaleSaturationWnd,
+                0,
+                hex_height + VerticalMargin + hColorScaleHeight + VerticalMargin,
                 width,
                 hColorScaleHeight,
                 TRUE

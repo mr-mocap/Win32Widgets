@@ -719,34 +719,32 @@ PColorScaleSamples ColorScaleGDINewSamples_2Color(UNITRGBTRIPLE left_color, UNIT
     return samples;
 }
 
-PColorScaleSamples ColorScaleGDINewSamples_6Color(UNITRGBTRIPLE color_one,
-                                                  UNITRGBTRIPLE color_two,
-                                                  UNITRGBTRIPLE color_three,
-                                                  UNITRGBTRIPLE color_four,
-                                                  UNITRGBTRIPLE color_five,
-                                                  UNITRGBTRIPLE color_six)
+PColorScaleSamples ColorScaleGDINewSamples_HueValues()
 {
-    PColorScaleSamples samples = (PColorScaleSamples)malloc( sizeof(*samples) + 6 * sizeof(ColorScaleSample) );
+    PColorScaleSamples samples = (PColorScaleSamples)malloc( sizeof(*samples) + 7 * sizeof(ColorScaleSample) );
 
-    samples->count = 6;
+    samples->count = 7;
 
     samples->sample[0].percentage = 0.0f;
-    samples->sample[0].color = color_one;
+    samples->sample[0].color = UNITRGB_RED;
 
     samples->sample[1].percentage = 1.0f / 6.0f;
-    samples->sample[1].color = color_two;
+    samples->sample[1].color = UNITRGB_YELLOW;
 
     samples->sample[2].percentage = 2.0f / 6.0f;
-    samples->sample[2].color = color_three;
+    samples->sample[2].color = UNITRGB_GREEN;
 
     samples->sample[3].percentage = 3.0f / 6.0f;
-    samples->sample[3].color = color_four;
+    samples->sample[3].color = UNITRGB_CYAN;
 
     samples->sample[4].percentage = 4.0f / 6.0f;
-    samples->sample[4].color = color_five;
+    samples->sample[4].color = UNITRGB_BLUE;
 
-    samples->sample[5].percentage = 1.0f;
-    samples->sample[5].color = color_six;
+    samples->sample[5].percentage = 5.0f / 6.0f;
+    samples->sample[5].color = UNITRGB_MAGENTA;
+
+    samples->sample[6].percentage = 1.0f;
+    samples->sample[6].color = UNITRGB_RED;
 
     return samples;
 }

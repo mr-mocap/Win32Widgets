@@ -27,12 +27,7 @@ BOOL ColorScaleGDIUnregisterClass(HINSTANCE hInstance);
 
 PColorScaleSamples ColorScaleGDINewSamples(INT sample_count);
 PColorScaleSamples ColorScaleGDINewSamples_2Color(UNITRGBTRIPLE left_color, UNITRGBTRIPLE right_color);
-PColorScaleSamples ColorScaleGDINewSamples_6Color(UNITRGBTRIPLE color_one,
-                                                  UNITRGBTRIPLE color_two,
-                                                  UNITRGBTRIPLE color_three,
-                                                  UNITRGBTRIPLE color_four,
-                                                  UNITRGBTRIPLE color_five,
-                                                  UNITRGBTRIPLE color_six);
+PColorScaleSamples ColorScaleGDINewSamples_HueValues();
 
 void ColorScaleGDIDeleteSamples(PColorScaleSamples samples);
 
