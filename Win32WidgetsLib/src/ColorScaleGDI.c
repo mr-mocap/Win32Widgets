@@ -97,14 +97,12 @@ static void ConstructVertices(PVertices vertex, PColorScaleSamples samples)
 
     // The GRADIENT_RECT part...
     // NOTE: This will remain constant during the object's lifetime.
+    for ( ULONG i = 0; i < vertex->rect_count; ++i )
     {
-        for ( ULONG i = 0; i < vertex->rect_count; ++i )
-        {
-            PGRADIENT_RECT pgr = &vertex->rect[i];
+        PGRADIENT_RECT pgr = &vertex->rect[i];
 
-            pgr->UpperLeft  = (ULONG)i;
-            pgr->LowerRight = (ULONG)(i + 1);
-        }
+        pgr->UpperLeft  = (ULONG)i;
+        pgr->LowerRight = (ULONG)(i + 1);
     }
 }
 
@@ -353,7 +351,6 @@ static void ColorScalePaint(HWND hWnd, LPPAINTSTRUCT lpPS, InternalColorScaleSta
 
     HBITMAP hbmOld = SelectObject(object->window_model.hdcMem, object->window_model.offscreen_bitmap);
 
-#if 0
     // Blt the changes to the screen DC
     BitBlt(lpPS->hdc,
            lpPS->rcPaint.left,
@@ -364,7 +361,6 @@ static void ColorScalePaint(HWND hWnd, LPPAINTSTRUCT lpPS, InternalColorScaleSta
            0,
            0,
            SRCCOPY);
-#endif
 
     // Done with off-screen bitmap and DC, so reselect the previous DC
     SelectObject(object->window_model.hdcMem, hbmOld);
@@ -660,7 +656,7 @@ static void ColorScaleRenderToOffscreen(HWND hWnd, InternalColorScaleState *obje
         GradientFill(object->window_model.hdcMem,
                      object->window_model.vertex->vertex,
                      (ULONG)object->window_model.vertex->vertex_count,
-                     object->window_model.vertex->rect,
+                     (PVOID)object->window_model.vertex->rect,
                      (ULONG)object->window_model.vertex->rect_count,
                      GRADIENT_FILL_RECT_H);
 
