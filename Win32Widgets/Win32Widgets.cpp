@@ -24,6 +24,9 @@ HWND hColorScaleHueWnd = nullptr;
 INT  hColorScaleHeight = 25;
 INT  VerticalMargin = 10;
 
+PColorScaleSamples HueScaleSamples;
+PColorScaleSamples SaturationScaleSamples;
+
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                      _In_opt_ HINSTANCE hPrevInstance,
                      _In_ LPWSTR    lpCmdLine,
@@ -153,9 +156,10 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 
    // Create the ColorScale window for the Hue
    {
-       PColorScaleSamples samples = ColorScaleGDINewSamples_HueValues();
+       HueScaleSamples = ColorScaleGDINewSamples_HueValues();
 
-       HWND hColorScaleHueWnd = CreateWindow(
+       HWND hColorScaleHueWnd = CreateWindowEx(
+                                   WS_EX_CLIENTEDGE,
                                    ColorScaleGDIClassName,
                                    _TEXT("Hue Color Scale"),
                                    WS_CHILD | WS_VISIBLE,
@@ -166,7 +170,7 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
                                    hWnd,
                                    nullptr,
                                    hInstance,
-                                   samples);
+                                   HueScaleSamples);
 
        if ( !hColorScaleHueWnd )
            return FALSE;
@@ -178,9 +182,10 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 
    // Create the ColorScale window for the Saturation
    {
-       PColorScaleSamples samples = ColorScaleGDINewSamples_2Color(UNITRGB_WHITE, UNITRGB_RED);
+       SaturationScaleSamples = ColorScaleGDINewSamples_2Color(UNITRGB_WHITE, UNITRGB_RED);
 
-       HWND hColorScaleSaturationWnd = CreateWindow(
+       HWND hColorScaleSaturationWnd = CreateWindowEx(
+                                   WS_EX_CLIENTEDGE,
                                    ColorScaleGDIClassName,
                                    _TEXT("Saturation Color Scale"),
                                    WS_CHILD | WS_VISIBLE,
@@ -191,7 +196,7 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
                                    hWnd,
                                    nullptr,
                                    hInstance,
-                                   samples);
+                                   SaturationScaleSamples);
 
        if ( !hColorScaleSaturationWnd )
            return FALSE;
@@ -280,6 +285,45 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         break;
     case WM_DESTROY:
         PostQuitMessage(0);
+        break;
+    case WM_NOTIFY:
+        {
+            LPNMHDR callback_data = (LPNMHDR)lParam;
+
+            if ( callback_data->code == CSM_VALUECHANGED )
+            {
+                // One of the ColorScales changed value
+                UNITHSVTRIPLE hsv_color = ColorHexagonGDIGetColor(hColorHexagonWnd);
+
+                if ( callback_data->hwndFrom == hColorScaleHueWnd )
+                {
+                    hsv_color.hue = ColorScaleGDIGetScaleValue(hColorScaleHueWnd);
+                }
+                else if ( callback_data->hwndFrom == hColorScaleSaturationWnd )
+                {
+                    hsv_color.saturation = ColorScaleGDIGetScaleValue(hColorScaleSaturationWnd);
+                }
+                ColorHexagonGDISetColor(hColorHexagonWnd, hsv_color);
+            }
+            else if ( callback_data->code == CHM_VALUECHANGED )
+            {
+                // The ColorHexagon changed value
+                UNITHSVTRIPLE hsv_color = ColorHexagonGDIGetColor(hColorHexagonWnd);
+
+                // First, update the colors of the ColorScale widgets...
+                {
+                    // Saturation
+                    UNITHSVTRIPLE hsv_updated = { .hue = hsv_color.hue, .saturation = 1.0f, .value = 1.0f };
+                    UNITRGBTRIPLE rgb = UnitHSVTripleToUnitRGBTriple(hsv_updated);
+
+                    SaturationScaleSamples->sample[1].color = rgb;
+                    ColorScaleGDIUpdateSampleColors(hColorScaleSaturationWnd, SaturationScaleSamples);
+                }
+
+                ColorScaleGDISetScaleValue(hColorScaleHueWnd, hsv_color.hue);
+                ColorScaleGDISetScaleValue(hColorScaleSaturationWnd, hsv_color.saturation);
+            }
+        }
         break;
     case CHM_VALUECHANGED:
         break;

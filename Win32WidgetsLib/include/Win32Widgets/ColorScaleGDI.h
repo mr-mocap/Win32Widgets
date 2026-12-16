@@ -36,6 +36,8 @@ void ColorScaleGDIDeleteSamples(PColorScaleSamples samples);
 FLOAT ColorScaleGDIGetScaleValue(HWND scale_window);
 void  ColorScaleGDISetScaleValue(HWND scale_window, FLOAT percentage);
 
+void ColorScaleGDIUpdateSampleColors(HWND scale_window, PColorScaleSamples updated_samples);
+
 #ifdef __cplusplus
 }
 #endif

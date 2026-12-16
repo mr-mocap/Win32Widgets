@@ -138,6 +138,22 @@ static void RecomputeVertexCoords(PVertices vertex, PColorScaleSamples samples, 
     }
 }
 
+static void RecomputeVertexColorsFromSamples(PVertices vertex, PColorScaleSamples samples)
+{
+    assert(vertex->vertex_count == samples->count);
+
+    for (size_t i = 0; i < samples->count; ++i)
+    {
+        PColorScaleSample current_sample = &samples->sample[i];
+        PTRIVERTEX        current_vertex = &vertex->vertex[i];
+        Color16RGBTriple  c16_rgb        = UnitRGBTripleToColor16RGBTriple(current_sample->color);
+
+        current_vertex->Red   = c16_rgb.red;
+        current_vertex->Green = c16_rgb.green;
+        current_vertex->Blue  = c16_rgb.blue;
+    }
+}
+
 static void DestructVertices(PVertices vertex)
 {
     // TRIVERTEX part...
@@ -709,6 +725,28 @@ static LRESULT CALLBACK ColorScaleWndProc(HWND hWnd, UINT message, WPARAM wParam
         }
         break;
     case CSM_GETPERCENTAGE:
+        {
+            InternalColorScaleState *object = RETRIEVE_USER_DATA(hWnd);
+
+            if ( object )
+            {
+                *(PFLOAT)lParam = object->generic_model.indicator_location;
+
+#if OUTPUT_DEBUG_INFO
+                {
+                    _TCHAR buffer[64];
+
+                    _sntprintf_s(buffer,
+                                 _countof(buffer),
+                                 _TRUNCATE,
+                                 _TEXT("%s: CSM_GETPERCENTAGE { Percentage: %f }\n"),
+                                 ColorScaleGDIClassName,
+                                 object->generic_model.indicator_location);
+                    OutputDebugString(buffer);
+                }
+#endif
+            }
+        }
         break;
     case CSM_SETPERCENTAGE:
         {
@@ -879,4 +917,22 @@ FLOAT ColorScaleGDIGetScaleValue(HWND hWnd)
 void ColorScaleGDISetScaleValue(HWND hWnd, FLOAT percentage)
 {
     SendMessage(hWnd, CSM_SETPERCENTAGE, 0, (LPARAM)&percentage);
+}
+
+void ColorScaleGDIUpdateSampleColors(HWND hWnd, PColorScaleSamples updated_samples)
+{
+    InternalColorScaleState *object = RETRIEVE_USER_DATA(hWnd);
+
+    // Only update if the sample counts match...
+    if ( object->generic_model.samples->count == updated_samples->count )
+    {
+        // Copy the values into the local model ONLY if updated_samples
+        // is NOT the samples in this model...
+        if ( object->generic_model.samples != updated_samples )
+        {
+        }
+        RecomputeVertexColorsFromSamples(object->window_model.vertex, updated_samples);
+        ColorScaleRenderToOffscreen(hWnd, object);
+        InvalidateRect(hWnd, NULL, TRUE);
+    }
 }
