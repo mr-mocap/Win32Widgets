@@ -49,6 +49,7 @@ typedef struct _ColorScalePart
 typedef struct _GDIPart
 {
     HDC       hdcMem;
+    HBRUSH    outline_brush;
     HBITMAP   offscreen_bitmap;
     PVertices vertex;
 } GDIPart, *PGDIPart, *LPGDIPart;
@@ -233,6 +234,7 @@ static void ConstructGDIPart(GDIPart *object, LPCREATESTRUCT create_struct, HWND
         HDC hdcMem = CreateCompatibleDC(hdc); // Use DeleteDC() on this for cleanup
 
         object->hdcMem = hdcMem;
+        object->outline_brush = CreateSolidBrush( RGB(0, 0, 0) ); // Black outline
         object->offscreen_bitmap = CreateCompatibleBitmap(hdc, create_struct->cx, create_struct->cy);
 
         // No need to erase the new bitmap.  That will be done when actually PAINTing.
@@ -276,6 +278,9 @@ static void DestructGDIPart(GDIPart *object)
     object->offscreen_bitmap = 0;
 
     // What do we do if the offscreen_bitmap isn't deleted?
+
+    deleted = DeleteObject(object->outline_brush);
+    object->outline_brush = 0;
 
     deleted = DeleteDC(object->hdcMem);
     object->hdcMem = 0;
@@ -522,6 +527,7 @@ static void ColorScaleRenderToOffscreen(HWND hWnd, InternalColorScaleState *obje
                      (PVOID)object->window_model.vertex->rect,
                      (ULONG)object->window_model.vertex->rect_count,
                      GRADIENT_FILL_RECT_H);
+        FrameRect(object->window_model.hdcMem, &window_rect, object->window_model.outline_brush);
 
         // Draw the color indicator based on the current HSV color
         ColorScaleDrawColorIndicator(object, (SIZE) { .cx = window_rect.right - window_rect.left, .cy = window_rect.bottom - window_rect.top });
