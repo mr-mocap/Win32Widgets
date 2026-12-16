@@ -9,8 +9,6 @@
 #include <assert.h>
 #include <math.h>
 
-#define CHM_SETCOLOR     (WM_USER + 1)
-#define CHM_GETCOLOR     (WM_USER + 2)
 #define OUTPUT_DEBUG_INFO !NDEBUG
 
 // Use after window creation & during widget lifetime
