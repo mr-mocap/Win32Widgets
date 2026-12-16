@@ -101,11 +101,11 @@ BOOL SizeIsPositive(SIZE window_size);
 WIDGETNORMALIZEDCOORDS WindowCoordsToWidgetNormalizedCoords(POINT point, SIZE window_size);
 POINT WidgetNormalizedCoordsToWindowCoords(WIDGETNORMALIZEDCOORDS coords, SIZE window_size);
 
-NormalizedDeviceCoords WidgetNormalizedCoordsToWidgetUnitCoords(WIDGETNORMALIZEDCOORDS coords);
-WIDGETNORMALIZEDCOORDS WidgetUnitCoordsToWidgetNormalizedCoords(NormalizedDeviceCoords coords);
+NormalizedDeviceCoords WidgetNormalizedCoordsToNormalizedDeviceCoords(WIDGETNORMALIZEDCOORDS coords);
+WIDGETNORMALIZEDCOORDS NormalizedDeviceCoordsToWidgetNormalizedCoords(NormalizedDeviceCoords coords);
 
-NormalizedDeviceCoords WindowCoordsToWidgetUnitCoords(POINT point, SIZE window_size);
-POINT WidgetUnitCoordsToWindowCoords(NormalizedDeviceCoords object, SIZE window_size);
+NormalizedDeviceCoords WindowCoordsToNormalizedDeviceCoords(POINT point, SIZE window_size);
+POINT NormalizedDeviceCoordsToWindowCoords(NormalizedDeviceCoords object, SIZE window_size);
 
 POINTF Multiply2x3MatrixByColumnVector(Matrix2x3F left_matrix, ColumnVector3F vector);
 /// @}

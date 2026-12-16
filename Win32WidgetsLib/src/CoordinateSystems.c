@@ -47,7 +47,7 @@ POINT WidgetNormalizedCoordsToWindowCoords(WIDGETNORMALIZEDCOORDS coords, SIZE w
     };
 }
 
-NormalizedDeviceCoords WidgetNormalizedCoordsToWidgetUnitCoords(WIDGETNORMALIZEDCOORDS coords)
+NormalizedDeviceCoords WidgetNormalizedCoordsToNormalizedDeviceCoords(WIDGETNORMALIZEDCOORDS coords)
 {
     return (NormalizedDeviceCoords) {
         .x = coords.x * 2.0f - 1.0f,
@@ -55,7 +55,7 @@ NormalizedDeviceCoords WidgetNormalizedCoordsToWidgetUnitCoords(WIDGETNORMALIZED
     };
 }
 
-WIDGETNORMALIZEDCOORDS WidgetUnitCoordsToWidgetNormalizedCoords(NormalizedDeviceCoords coords)
+WIDGETNORMALIZEDCOORDS NormalizedDeviceCoordsToWidgetNormalizedCoords(NormalizedDeviceCoords coords)
 {
     return (WIDGETNORMALIZEDCOORDS) {
         .x = (coords.x + 1.0f) * 0.5f,
@@ -63,21 +63,21 @@ WIDGETNORMALIZEDCOORDS WidgetUnitCoordsToWidgetNormalizedCoords(NormalizedDevice
     };
 }
 
-NormalizedDeviceCoords WindowCoordsToWidgetUnitCoords(POINT point, SIZE window_size)
+NormalizedDeviceCoords WindowCoordsToNormalizedDeviceCoords(POINT point, SIZE window_size)
 {
     assert( SizeIsPositive(window_size) );
 
     WIDGETNORMALIZEDCOORDS normalized_coords = WindowCoordsToWidgetNormalizedCoords(point, window_size);
 
-    return WidgetNormalizedCoordsToWidgetUnitCoords(normalized_coords);
+    return WidgetNormalizedCoordsToNormalizedDeviceCoords(normalized_coords);
 }
 
-POINT WidgetUnitCoordsToWindowCoords(NormalizedDeviceCoords input_coords, SIZE window_size)
+POINT NormalizedDeviceCoordsToWindowCoords(NormalizedDeviceCoords input_coords, SIZE window_size)
 {
     assert( NormalizedDeviceCoords_IsNormalized(input_coords) );
     assert( SizeIsPositive(window_size) );
 
-    WIDGETNORMALIZEDCOORDS normalized_coords = WidgetUnitCoordsToWidgetNormalizedCoords(input_coords);
+    WIDGETNORMALIZEDCOORDS normalized_coords = NormalizedDeviceCoordsToWidgetNormalizedCoords(input_coords);
 
     return WidgetNormalizedCoordsToWindowCoords(normalized_coords, window_size);
 }

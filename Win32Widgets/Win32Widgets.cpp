@@ -281,6 +281,10 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
     case WM_DESTROY:
         PostQuitMessage(0);
         break;
+    case CHM_VALUECHANGED:
+        break;
+    case CSM_VALUECHANGED:
+        break;
     default:
         return DefWindowProc(hWnd, message, wParam, lParam);
     }

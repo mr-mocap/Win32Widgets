@@ -1,5 +1,6 @@
 #include <Win32Widgets/ColorHexagonGDI.h>
 #include <Win32Widgets/CoordinateSystems.h>
+#include <Win32Widgets/MathConstants.h>
 #include <windowsx.h>
 #include <tchar.h>
 #include <stdio.h>
@@ -10,16 +11,6 @@
 
 #define OUTPUT_DEBUG_INFO !NDEBUG
 #define RETRIEVE_USER_DATA(hwnd) ((InternalColorHexagonState *)GetWindowLongPtr(hwnd, GWLP_USERDATA))
-
-#if 0
-#define PI         3.141592653589793f
-#define SQRT_2     1.4142135623730951f
-#define SQRT_3     1.7320508075688772f
-#define INV_SQRT_2 0.7071067811865475f
-#define INV_SQRT_3 0.5773502691896257f
-#define TWO_PI     6.2831853071795865f
-#endif
-#define SQRT_3_OVER_2 0.8660254037844386f
 
 // Color Constants
 #define RED_UNITRGBTRIPLE   (UNITRGBTRIPLE){ 1.0f, 0.0f, 0.0f }

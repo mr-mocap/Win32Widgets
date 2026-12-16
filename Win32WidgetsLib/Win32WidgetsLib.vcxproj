@@ -175,6 +175,7 @@
     <ClInclude Include="include\Win32Widgets\ColorScaleGDI.h" />
     <ClInclude Include="include\Win32Widgets\CoordinateSystems.h" />
     <ClInclude Include="include\Win32Widgets\framework.h" />
+    <ClInclude Include="include\Win32Widgets\MathConstants.h" />
     <ClInclude Include="include\Win32Widgets\pch.h" />
     <ClInclude Include="include\Win32Widgets\Win32Widgets.h" />
   </ItemGroup>

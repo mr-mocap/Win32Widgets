@@ -56,5 +56,8 @@
     <ClInclude Include="include\Win32Widgets\ColorScaleGDI.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="include\Win32Widgets\MathConstants.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

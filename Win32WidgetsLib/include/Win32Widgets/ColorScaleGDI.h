@@ -2,7 +2,9 @@
 
 #include <Win32Widgets/Color.h>
 
-#define CSM_VALUECHANGED (WM_USER + 3)
+#define CSM_SETPERCENTAGE  (WM_USER + 4)
+#define CSM_GETPERCENTAGE  (WM_USER + 5)
+#define CSM_VALUECHANGED   (WM_USER + 6)
 
 #ifdef __cplusplus
 extern "C" {
@@ -30,6 +32,9 @@ PColorScaleSamples ColorScaleGDINewSamples_2Color(UNITRGBTRIPLE left_color, UNIT
 PColorScaleSamples ColorScaleGDINewSamples_HueValues();
 
 void ColorScaleGDIDeleteSamples(PColorScaleSamples samples);
+
+FLOAT ColorScaleGDIGetScaleValue(HWND scale_window);
+void  ColorScaleGDISetScaleValue(HWND scale_window, FLOAT percentage);
 
 #ifdef __cplusplus
 }
