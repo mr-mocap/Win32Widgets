@@ -49,8 +49,10 @@ typedef struct _ColorScalePart
 typedef struct _GDIPart
 {
     HDC       hdcMem;
-    HBRUSH    outline_brush;
+    HBRUSH    color_area_outline_brush;
     HBRUSH    background_brush;
+    HPEN      indicator_outline_pen;
+    HBRUSH    indicator_fill_brush;
     INT       horizontal_margin;
     INT       vertical_margin;
     HBITMAP   offscreen_bitmap;
@@ -253,8 +255,10 @@ static void ConstructGDIPart(GDIPart *object, LPCREATESTRUCT create_struct, HWND
         HDC hdcMem = CreateCompatibleDC(hdc); // Use DeleteDC() on this for cleanup
 
         object->hdcMem = hdcMem;
-        object->outline_brush = CreateSolidBrush( RGB(0, 0, 0) ); // Black outline
-        object->background_brush = CreateSolidBrush( RGB(192, 192, 192) ); // Grey background
+        object->color_area_outline_brush = CreateSolidBrush( RGB(0, 0, 0) ); // Black outline
+        object->background_brush = CreateSolidBrush( RGB(145, 145, 145) ); // Grey background
+        object->indicator_outline_pen = CreatePen(PS_SOLID, 1, RGB(0, 0, 0));
+        object->indicator_fill_brush = CreateSolidBrush( RGB(200, 200, 200) );
         object->offscreen_bitmap = CreateCompatibleBitmap(hdc, create_struct->cx, create_struct->cy);
 
         object->horizontal_margin = 4;
@@ -308,11 +312,17 @@ static void DestructGDIPart(GDIPart *object)
 
     // What do we do if the offscreen_bitmap isn't deleted?
 
-    deleted = DeleteObject(object->outline_brush);
-    object->outline_brush = 0;
+    deleted = DeleteBrush(object->color_area_outline_brush);
+    object->color_area_outline_brush = 0;
 
-    deleted = DeleteObject(object->background_brush);
+    deleted = DeleteBrush(object->background_brush);
     object->background_brush = 0;
+
+    deleted = DeletePen(object->indicator_outline_pen);
+    object->indicator_outline_pen = 0;
+
+    deleted = DeleteBrush(object->indicator_fill_brush);
+    object->indicator_fill_brush = 0;
 
     deleted = DeleteDC(object->hdcMem);
     object->hdcMem = 0;
@@ -537,10 +547,12 @@ static void ColorScaleDrawColorIndicator(InternalColorScaleState *object, SIZE w
     assert(window_rect.cx >= 0);
     assert(window_rect.cy >= 0);
 
+    HDC hdc = object->window_model.hdcMem;
     INT c_rect_width  = object->window_model.color_rect.right - object->window_model.color_rect.left;
     INT c_rect_height = object->window_model.color_rect.bottom - object->window_model.color_rect.top;
 
-    HGDIOBJ oldBrush = SelectObject(object->window_model.hdcMem, GetStockObject(GRAY_BRUSH));
+    HPEN   hOldPen   = SelectPen(hdc, object->window_model.indicator_outline_pen);
+    HBRUSH hOldBrush = SelectBrush(hdc, object->window_model.indicator_fill_brush);
 
     FLOAT   unit_position = object->generic_model.indicator_location;
     //LONG    indicator_in_window_coords = (LONG)(unit_position * window_rect.cx + 0.5f);
@@ -556,9 +568,10 @@ static void ColorScaleDrawColorIndicator(InternalColorScaleState *object, SIZE w
         { .x = indicator_in_window_coords + (triangle_base_width / 2), .y = window_rect.cy - 1}  // Bottom-Right
     };
 
-    BOOL success = Polygon(object->window_model.hdcMem, triangle_points, 3);
+    BOOL success = Polygon(hdc, triangle_points, 3);
 
-    SelectObject(object->window_model.hdcMem, oldBrush);
+    SelectBrush(hdc, hOldBrush);
+    SelectPen(hdc, hOldPen);
 }
 
 static void ColorScaleRenderToOffscreen(HWND hWnd, InternalColorScaleState *object)
@@ -584,7 +597,9 @@ static void ColorScaleRenderToOffscreen(HWND hWnd, InternalColorScaleState *obje
                      (PVOID)object->window_model.vertex->rect,
                      (ULONG)object->window_model.vertex->rect_count,
                      GRADIENT_FILL_RECT_H);
-        FrameRect(object->window_model.hdcMem, &object->window_model.color_rect, object->window_model.outline_brush);
+        FrameRect(object->window_model.hdcMem,
+                  &object->window_model.color_rect,
+                  object->window_model.color_area_outline_brush);
 
         // Draw the color indicator based on the current HSV color
         ColorScaleDrawColorIndicator(object, (SIZE) { .cx = window_rect.right - window_rect.left, .cy = window_rect.bottom - window_rect.top });
