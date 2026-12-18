@@ -423,6 +423,7 @@ void InternalColorHexagonState_SetSize(PInternalColorHexagonState object, SIZE n
  *  @note We NEED THIS PARTICULAR FUNCTION because the hexagon does not necessarily fill the entire window.
  *        The hexagon is centered in the window, and the window may be larger than the hexagon.
  *        Therefore, we need to convert from unit coordinates to window coordinates, taking into account the center of the hexagon in the window.
+ *        Also, the returned coordinates will always be INSIDE the hexagon.
  */
 static POINT InternalColorHexagonState_NormalizedDeviceCoordsToWindowCoords(const PInternalColorHexagonState object, NormalizedDeviceCoords coords)
 {
@@ -456,6 +457,8 @@ static POINT InternalColorHexagonState_CurrentColorValueToWindowCoords(const PIn
     // since the hexagon is scaled by the Value component of HSV.
     if ( object->generic_model.color.value == 0.0f )
     {
+        // SPECIAL CASE!
+        // 
         // DON'T scale up the, now infinitessimally small, hexagon!
         // Just keep the values from Hue & Saturation.
         return NormalizedDeviceCoordsToWindowCoords(coords, object->window_model.window_size);
@@ -673,7 +676,7 @@ static void ColorHexagonNotifyValueChanged(HWND hWnd)
 #endif
     NMHDR hdr = {
         .hwndFrom = hWnd,
-        .idFrom = GetDlgCtrlID(hWnd),
+        .idFrom = GetDlgCtrlID(hWnd), // Just in case this is part of some larger widget
         .code = CHM_VALUECHANGED
     };
 
