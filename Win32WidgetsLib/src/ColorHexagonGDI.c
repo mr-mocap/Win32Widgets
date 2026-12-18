@@ -241,7 +241,7 @@ static void ConstructGDIPart(GDIPart *object, LPCREATESTRUCT create_struct, HWND
 
         ReleaseDC(hWnd, hdc);
     }
-    object->indicator_radius_in_pixels = indicator_radius + 0.5f; // Round float UP
+    object->indicator_radius_in_pixels = (INT)(indicator_radius + 0.5f); // Round float UP
 
     // NOTE: We COULD use stock objects of WHITE_PEN & BLACK_PEN, but lets leave
     //       it so we can potentially change the pen width in the future.
@@ -682,7 +682,7 @@ static void ColorHexagonDrawColorIndicator(InternalColorHexagonState *object)
 
     const LONG radius = object->window_model.indicator_radius_in_pixels;
     const BOOL use_white_pen = object->generic_model.color.value < 0.5f;
-    const BOOL pen_to_use    = (use_white_pen) ? object->window_model.indicator_outline_white_pen :
+    const HPEN pen_to_use    = (use_white_pen) ? object->window_model.indicator_outline_white_pen :
                                                  object->window_model.indicator_outline_black_pen;
 
     POINT   indicator_in_window_coords = InternalColorHexagonState_CurrentColorValueToWindowCoords(object);
