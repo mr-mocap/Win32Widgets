@@ -48,6 +48,9 @@ typedef struct _GDIPart
     HDC       hdcMem;
     HBITMAP   offscreen_bitmap;
     INT       indicator_radius_in_pixels;
+    HPEN      indicator_outline_white_pen;
+    HPEN      indicator_outline_black_pen;
+    HBRUSH    indicator_fill_brush;
 } GDIPart;
 
 typedef struct _InternalColorHexagonState
@@ -228,6 +231,13 @@ static void ConstructGDIPart(GDIPart *object, LPCREATESTRUCT create_struct, HWND
         ReleaseDC(hWnd, hdc);
     }
     object->indicator_radius_in_pixels = indicator_radius + 0.5f; // Round float UP
+
+    // NOTE: We COULD use stock objects of WHITE_PEN & BLACK_PEN, but lets leave
+    //       it so we can potentially change the pen width in the future.
+    object->indicator_outline_white_pen = CreatePen(PS_SOLID, 1, RGB(255, 255, 255));
+    object->indicator_outline_black_pen = CreatePen(PS_SOLID, 1, RGB(0, 0, 0));
+
+    object->indicator_fill_brush = GetStockObject(HOLLOW_BRUSH);
 }
 
 static void DestructColorHexagonPart(ColorHexagonPart *object)
@@ -273,6 +283,13 @@ static void DestructGDIPart(GDIPart *object)
     object->offscreen_bitmap = 0;
 
     // What do we do if the offscreen_bitmap isn't deleted?
+
+    // NOTE: We DO NOT DELETE this brush because it is a stock object in GDI
+    {
+        object->indicator_outline_white_pen = 0;
+        object->indicator_outline_black_pen = 0;
+        object->indicator_fill_brush = 0;
+    }
 
     deleted = DeleteDC(object->hdcMem);
     object->hdcMem = 0;
@@ -643,9 +660,13 @@ static void ColorHexagonDrawColorIndicator(InternalColorHexagonState *object)
     assert(object);
 
     const LONG radius = object->window_model.indicator_radius_in_pixels;
+    const BOOL use_white_pen = object->generic_model.color.value < 0.5f;
+    const BOOL pen_to_use    = (use_white_pen) ? object->window_model.indicator_outline_white_pen :
+                                                 object->window_model.indicator_outline_black_pen;
 
     POINT   indicator_in_window_coords = InternalColorHexagonState_CurrentColorValueToWindowCoords(object);
-    HGDIOBJ oldBrush                   = SelectObject(object->window_model.hdcMem, GetStockObject(WHITE_BRUSH));
+    HPEN    oldPen    = SelectPen(object->window_model.hdcMem, pen_to_use);
+    HGDIOBJ oldBrush  = SelectBrush(object->window_model.hdcMem, object->window_model.indicator_fill_brush);
 
     // Win32 EXCLUDES the bottom-right coords, so we need to increase
     // that by one in each direction to INCLUDE that in the final circle.
@@ -655,6 +676,7 @@ static void ColorHexagonDrawColorIndicator(InternalColorHexagonState *object)
             indicator_in_window_coords.x + radius + 1,
             indicator_in_window_coords.y + radius + 1);
     SelectObject(object->window_model.hdcMem, oldBrush);
+    SelectObject(object->window_model.hdcMem, oldPen);
 }
 
 static void ColorHexagonRenderToOffscreen(HWND hWnd, InternalColorHexagonState *object)
