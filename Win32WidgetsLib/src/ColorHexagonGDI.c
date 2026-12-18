@@ -102,7 +102,7 @@ static void ConstructColorHexagonPart(ColorHexagonPart *object)
         object->indicator_location.y = 0.0f;
     }
     object->we_are_tracking_mouse = FALSE;
-    object->indicator_radius = 5.0f;
+    object->indicator_radius = 3.0f;
 }
 
 static Color16RGBTriple ScaleColor16(Color16RGBTriple color, FLOAT scale)
@@ -227,7 +227,7 @@ static void ConstructGDIPart(GDIPart *object, LPCREATESTRUCT create_struct, HWND
 
         ReleaseDC(hWnd, hdc);
     }
-    object->indicator_radius_in_pixels = indicator_radius;
+    object->indicator_radius_in_pixels = indicator_radius + 0.5f; // Round float UP
 }
 
 static void DestructColorHexagonPart(ColorHexagonPart *object)
@@ -647,11 +647,13 @@ static void ColorHexagonDrawColorIndicator(InternalColorHexagonState *object)
     POINT   indicator_in_window_coords = InternalColorHexagonState_CurrentColorValueToWindowCoords(object);
     HGDIOBJ oldBrush                   = SelectObject(object->window_model.hdcMem, GetStockObject(WHITE_BRUSH));
 
+    // Win32 EXCLUDES the bottom-right coords, so we need to increase
+    // that by one in each direction to INCLUDE that in the final circle.
     Ellipse(object->window_model.hdcMem,
             indicator_in_window_coords.x - radius,
             indicator_in_window_coords.y - radius,
-            indicator_in_window_coords.x + radius,
-            indicator_in_window_coords.y + radius);
+            indicator_in_window_coords.x + radius + 1,
+            indicator_in_window_coords.y + radius + 1);
     SelectObject(object->window_model.hdcMem, oldBrush);
 }
 
