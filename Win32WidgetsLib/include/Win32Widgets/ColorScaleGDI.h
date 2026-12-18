@@ -34,7 +34,7 @@ PColorScaleSamples ColorScaleGDINewSamples_HueValues();
 void ColorScaleGDIDeleteSamples(PColorScaleSamples samples);
 
 FLOAT ColorScaleGDIGetScaleValue(HWND scale_window);
-void  ColorScaleGDISetScaleValue(HWND scale_window, FLOAT percentage);
+void  ColorScaleGDISetScaleValue(HWND scale_window, FLOAT percentage, BOOL callback);
 
 void ColorScaleGDIUpdateSampleColors(HWND scale_window, PColorScaleSamples updated_samples);
 

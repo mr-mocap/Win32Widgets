@@ -16,7 +16,7 @@ ATOM ColorHexagonGDIRegisterClass(HINSTANCE hInstance);
 
 BOOL ColorHexagonGDIUnregisterClass(HINSTANCE hInstance);
 
-void          ColorHexagonGDISetColor(HWND hwnd, UNITHSVTRIPLE color);
+void          ColorHexagonGDISetColor(HWND hwnd, UNITHSVTRIPLE color, BOOL callback);
 UNITHSVTRIPLE ColorHexagonGDIGetColor(HWND hwnd);
 
 #ifdef __cplusplus

@@ -222,7 +222,7 @@ namespace Win32WidgetsTests
             Assert::AreEqual(0.0f, hsv.saturation, 0.0001f);
             Assert::AreEqual(1.0f, hsv.value, 0.0001f);
 
-            ColorHexagonGDISetColor(hColorHexagonWnd, UnitRGBTripleToUnitHSVTriple({ 1.0f, 0.0f, 0.0f }) );
+            ColorHexagonGDISetColor(hColorHexagonWnd, UnitRGBTripleToUnitHSVTriple({ 1.0f, 0.0f, 0.0f }), FALSE );
             hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
 
             // Test the color was set to red
@@ -381,7 +381,7 @@ namespace Win32WidgetsTests
 
         TEST_METHOD(ClickingOnCenterSetsColorToWhite)
         {
-            ColorHexagonGDISetColor( hColorHexagonWnd, UnitRGBTripleToUnitHSVTriple({ 1.0f, 0.0f, 0.0f }) );
+            ColorHexagonGDISetColor( hColorHexagonWnd, UnitRGBTripleToUnitHSVTriple({ 1.0f, 0.0f, 0.0f }), FALSE );
 
             // Set color to red first, then click on the center of the hexagon to set it back to white
             UNITRGBTRIPLE rgb = UnitHSVTripleToUnitRGBTriple( ColorHexagonGDIGetColor(hColorHexagonWnd) );

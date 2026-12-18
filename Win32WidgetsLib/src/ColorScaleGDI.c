@@ -12,7 +12,7 @@
 #define OUTPUT_DEBUG_INFO !NDEBUG
 
 // Use after window creation & during widget lifetime
-#define RETRIEVE_USER_DATA(hwnd) ((InternalColorScaleState *)GetWindowLongPtr(hwnd, GWLP_USERDATA))
+#define RETRIEVE_USER_DATA(hwnd) ((PInternalColorScaleState)GetWindowLongPtr(hwnd, GWLP_USERDATA))
 
 // Use during window creation
 #define RETRIEVE_SAMPLES(cs) ((PColorScaleSamples)(cs->lpCreateParams))
@@ -39,6 +39,12 @@ typedef struct _Vertices
     PGRADIENT_RECT rect;
 } Vertices, *PVertices, *LPVertices;
 
+typedef struct _SetScaleValueMessage
+{
+    FLOAT new_scale_value;
+    BOOL  callback;
+} SetScaleValueMessage, *PSetScaleValueMessage;
+
 typedef struct _ColorScalePart
 {
     FLOAT indicator_location; // 0 - 1
@@ -64,7 +70,7 @@ typedef struct _InternalColorScaleState
 {
     ColorScalePart generic_model;
     GDIPart        window_model;
-} InternalColorScaleState;
+} InternalColorScaleState, *PInternalColorScaleState;
 
 /** @name Static Global Variables
  *  @{
@@ -515,7 +521,7 @@ static void ColorScaleHandleMouseLButtonDown(HWND hWnd, int xPos, int yPos, Inte
 
     FLOAT indicator_location = WindowCoordsToIndicatorLocation(hWnd, object, (POINT){ .x = xPos, .y = yPos });
 
-    ColorScaleGDISetScaleValue(hWnd, indicator_location);
+    ColorScaleGDISetScaleValue(hWnd, indicator_location, TRUE);
 }
 
 static void ColorScaleHandleMouseLButtonUp(HWND hWnd, int xPos, int yPos, InternalColorScaleState *object)
@@ -537,7 +543,7 @@ static void ColorScaleHandleMouseMove(HWND hWnd, int xPos, int yPos, InternalCol
     {
         FLOAT indicator_location = WindowCoordsToIndicatorLocation(hWnd, object, (POINT){ .x = xPos, .y = yPos });
 
-        ColorScaleGDISetScaleValue(hWnd, indicator_location);
+        ColorScaleGDISetScaleValue(hWnd, indicator_location, TRUE);
     }
 }
 
@@ -826,14 +832,14 @@ static LRESULT CALLBACK ColorScaleWndProc(HWND hWnd, UINT message, WPARAM wParam
         break;
     case CSM_SETPERCENTAGE:
         {
-            PFLOAT p_new_value = (PFLOAT)lParam;
-            InternalColorScaleState *object = RETRIEVE_USER_DATA(hWnd);
+            PSetScaleValueMessage    p_msg = (PSetScaleValueMessage)lParam;
+            PInternalColorScaleState object = RETRIEVE_USER_DATA(hWnd);
 
-            assert(p_new_value);
+            assert(p_msg);
 
             if ( object )
             {
-                FLOAT new_value = *p_new_value;
+                FLOAT new_value = p_msg->new_scale_value;
 
                 if ( FloatIsNormalized(new_value) )
                 {
@@ -851,8 +857,9 @@ static LRESULT CALLBACK ColorScaleWndProc(HWND hWnd, UINT message, WPARAM wParam
 
                         InvalidateRect(hWnd, NULL, TRUE); // Force a repaint with the new color
 
-                        // Only do this when the value actually changes.
-                        ColorScaleNotifyValueChanged(hWnd);
+                        // Only do this when the value actually changes AND a callback is requested.
+                        if ( p_msg->callback )
+                            ColorScaleNotifyValueChanged(hWnd);
                     }
                 }
             }
@@ -991,9 +998,14 @@ FLOAT ColorScaleGDIGetScaleValue(HWND hWnd)
     return scale_value;
 }
 
-void ColorScaleGDISetScaleValue(HWND hWnd, FLOAT percentage)
+void ColorScaleGDISetScaleValue(HWND hWnd, FLOAT percentage, BOOL callback)
 {
-    SendMessage(hWnd, CSM_SETPERCENTAGE, 0, (LPARAM)&percentage);
+    SetScaleValueMessage cb_data = {
+        .new_scale_value = percentage,
+        .callback = callback
+    };
+
+    SendMessage(hWnd, CSM_SETPERCENTAGE, 0, (LPARAM)&cb_data);
 }
 
 void ColorScaleGDIUpdateSampleColors(HWND hWnd, PColorScaleSamples updated_samples)
