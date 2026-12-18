@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <assert.h>
 #include <math.h>
+#include <limits.h>
 
 
 #define OUTPUT_DEBUG_INFO !NDEBUG
@@ -822,39 +823,39 @@ static void ColorHexagonRecomputeVertexColors(GDIPart *object, UNITHSVTRIPLE new
     assert(IsValidUnitHSVTriple(new_color));
 
     // Red
-    object->vertex[0].Red   = (COLOR16)(0xFFFF * new_color.value);
+    object->vertex[0].Red   = (COLOR16)(USHRT_MAX * new_color.value);
     object->vertex[0].Green = (COLOR16)(0x0000 * new_color.value);
     object->vertex[0].Blue  = (COLOR16)(0x0000 * new_color.value);
 
     // Yellow
-    object->vertex[1].Red   = (COLOR16)(0xFFFF * new_color.value);
-    object->vertex[1].Green = (COLOR16)(0xFFFF * new_color.value);
+    object->vertex[1].Red   = (COLOR16)(USHRT_MAX * new_color.value);
+    object->vertex[1].Green = (COLOR16)(USHRT_MAX * new_color.value);
     object->vertex[1].Blue  = (COLOR16)(0x0000 * new_color.value);
 
     // Green
     object->vertex[2].Red   = (COLOR16)(0x0000 * new_color.value);
-    object->vertex[2].Green = (COLOR16)(0xFFFF * new_color.value);
+    object->vertex[2].Green = (COLOR16)(USHRT_MAX * new_color.value);
     object->vertex[2].Blue  = (COLOR16)(0x0000 * new_color.value);
 
     // Cyan
     object->vertex[3].Red   = (COLOR16)(0x0000 * new_color.value);
-    object->vertex[3].Green = (COLOR16)(0xFFFF * new_color.value);
-    object->vertex[3].Blue  = (COLOR16)(0xFFFF * new_color.value);
+    object->vertex[3].Green = (COLOR16)(USHRT_MAX * new_color.value);
+    object->vertex[3].Blue  = (COLOR16)(USHRT_MAX * new_color.value);
 
     // Blue
     object->vertex[4].Red   = (COLOR16)(0x0000 * new_color.value);
     object->vertex[4].Green = (COLOR16)(0x0000 * new_color.value);
-    object->vertex[4].Blue  = (COLOR16)(0xFFFF * new_color.value);
+    object->vertex[4].Blue  = (COLOR16)(USHRT_MAX * new_color.value);
 
     // Magenta
-    object->vertex[5].Red   = (COLOR16)(0xFFFF * new_color.value);
+    object->vertex[5].Red   = (COLOR16)(USHRT_MAX * new_color.value);
     object->vertex[5].Green = (COLOR16)(0x0000 * new_color.value);
-    object->vertex[5].Blue  = (COLOR16)(0xFFFF * new_color.value);
+    object->vertex[5].Blue  = (COLOR16)(USHRT_MAX * new_color.value);
 
     // Center (White)
-    object->vertex[6].Red   = (COLOR16)(0xFFFF * new_color.value);
-    object->vertex[6].Green = (COLOR16)(0xFFFF * new_color.value);
-    object->vertex[6].Blue  = (COLOR16)(0xFFFF * new_color.value);
+    object->vertex[6].Red   = (COLOR16)(USHRT_MAX * new_color.value);
+    object->vertex[6].Green = (COLOR16)(USHRT_MAX * new_color.value);
+    object->vertex[6].Blue  = (COLOR16)(USHRT_MAX * new_color.value);
 }
 
 static void OnPaint(HWND hWnd, InternalColorHexagonState *object)
