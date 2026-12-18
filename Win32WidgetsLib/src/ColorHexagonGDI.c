@@ -297,8 +297,13 @@ static void DestructGDIPart(GDIPart *object)
 
     // NOTE: We DO NOT DELETE this brush because it is a stock object in GDI
     {
+        DeletePen(object->indicator_outline_white_pen);
         object->indicator_outline_white_pen = 0;
+
+        DeletePen(object->indicator_outline_black_pen);
         object->indicator_outline_black_pen = 0;
+
+        // NOTE: We DO NOT DELETE this brush because it is a stock object in GDI
         object->indicator_fill_brush = 0;
     }
 
