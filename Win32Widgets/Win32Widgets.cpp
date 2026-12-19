@@ -24,6 +24,7 @@ HWND hColorScaleSaturationWnd = nullptr;
 HWND hColorScaleValueWnd = nullptr;
 INT  hColorScaleHeight = 25;
 INT  VerticalMargin = 10;
+INT  OuterMargin = 10;
 
 PColorScaleSamples HueScaleSamples;
 PColorScaleSamples SaturationScaleSamples;
@@ -139,8 +140,8 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
                                    ColorHexagonGDIClassName,
                                    _TEXT("Color Hexagon"),
                                    WS_CHILD | WS_VISIBLE,
-                                   0,
-                                   0,
+                                   OuterMargin,
+                                   OuterMargin,
                                    300,
                                    300,
                                    hWnd,
@@ -166,8 +167,8 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
                                    ColorScaleGDIClassName,
                                    _TEXT("Hue Color Scale"),
                                    WS_CHILD | WS_VISIBLE,
-                                   0,
-                                   310 + VerticalMargin,
+                                   OuterMargin,
+                                   OuterMargin + 310 + VerticalMargin,
                                    300,
                                    hColorScaleHeight,
                                    hWnd,
@@ -193,8 +194,8 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
                                    ColorScaleGDIClassName,
                                    _TEXT("Saturation Color Scale"),
                                    WS_CHILD | WS_VISIBLE,
-                                   0,
-                                   310 + VerticalMargin + hColorScaleHeight + VerticalMargin,
+                                   OuterMargin,
+                                   OuterMargin + 310 + VerticalMargin + hColorScaleHeight + VerticalMargin,
                                    300,
                                    hColorScaleHeight,
                                    hWnd,
@@ -220,8 +221,8 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
                                    ColorScaleGDIClassName,
                                    _TEXT("Value Color Scale"),
                                    WS_CHILD | WS_VISIBLE,
-                                   0,
-                                   310 + VerticalMargin + hColorScaleHeight + VerticalMargin + hColorScaleHeight + VerticalMargin,
+                                   OuterMargin,
+                                   OuterMargin + 310 + VerticalMargin + hColorScaleHeight + VerticalMargin + hColorScaleHeight + VerticalMargin,
                                    300,
                                    hColorScaleHeight,
                                    hWnd,
@@ -287,37 +288,37 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             int width = LOWORD(lParam);
             int height = HIWORD(lParam);
 
-            int hex_height = height - 3 * hColorScaleHeight - 3 * VerticalMargin;
+            int hex_height = height - 3 * hColorScaleHeight - 3 * VerticalMargin - 2 * OuterMargin;
 
             MoveWindow(
                 hColorHexagonWnd,
-                0,
-                0,
-                width,
+                OuterMargin,
+                OuterMargin,
+                width - 2 * OuterMargin,
                 hex_height,
                 TRUE
             );
             MoveWindow(
                 hColorScaleHueWnd,
-                0,
-                hex_height + VerticalMargin,
-                width,
+                OuterMargin,
+                hex_height + VerticalMargin + OuterMargin,
+                width - 2 * OuterMargin,
                 hColorScaleHeight,
                 TRUE
             );
             MoveWindow(
                 hColorScaleSaturationWnd,
-                0,
-                hex_height + VerticalMargin + hColorScaleHeight + VerticalMargin,
-                width,
+                OuterMargin,
+                hex_height + VerticalMargin + hColorScaleHeight + VerticalMargin + OuterMargin,
+                width - 2 * OuterMargin,
                 hColorScaleHeight,
                 TRUE
             );
             MoveWindow(
                 hColorScaleValueWnd,
-                0,
-                hex_height + (3 * VerticalMargin) + (2 * hColorScaleHeight),
-                width,
+                OuterMargin,
+                hex_height + (3 * VerticalMargin) + (2 * hColorScaleHeight) + OuterMargin,
+                width - 2 * OuterMargin,
                 hColorScaleHeight,
                 TRUE
             );
