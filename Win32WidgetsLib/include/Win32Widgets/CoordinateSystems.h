@@ -108,6 +108,8 @@ NormalizedDeviceCoords WindowCoordsToNormalizedDeviceCoords(POINT point, SIZE wi
 POINT NormalizedDeviceCoordsToWindowCoords(NormalizedDeviceCoords object, SIZE window_size);
 
 POINTF Multiply2x3MatrixByColumnVector(Matrix2x3F left_matrix, ColumnVector3F vector);
+
+SIZE ClientRectToSize(RECT window_rect);
 /// @}
 
 #ifdef __cplusplus

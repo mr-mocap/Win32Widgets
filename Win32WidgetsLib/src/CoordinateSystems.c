@@ -94,3 +94,10 @@ POINTF Multiply2x3MatrixByColumnVector(Matrix2x3F left_matrix, ColumnVector3F ve
     return retval;
 }
 
+SIZE ClientRectToSize(RECT window_rect)
+{
+    return (SIZE) {
+        .cx = window_rect.right - window_rect.left + 1,
+        .cy = window_rect.bottom - window_rect.top + 1
+    };
+}

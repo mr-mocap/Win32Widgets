@@ -421,7 +421,7 @@ static void ColorScalePaint(HWND hWnd, LPPAINTSTRUCT lpPS, InternalColorScaleSta
 
     assert(object);
 
-    HBITMAP hbmOld = SelectObject(object->window_model.hdcMem, object->window_model.offscreen_bitmap);
+    HBITMAP hbmOld = SelectBitmap(object->window_model.hdcMem, object->window_model.offscreen_bitmap);
 
     // Blt the changes to the screen DC
     BitBlt(lpPS->hdc,
@@ -434,8 +434,8 @@ static void ColorScalePaint(HWND hWnd, LPPAINTSTRUCT lpPS, InternalColorScaleSta
            0,
            SRCCOPY);
 
-    // Done with off-screen bitmap and DC, so reselect the previous DC
-    SelectObject(object->window_model.hdcMem, hbmOld);
+    // Done with off-screen bitmap and DC, so reselect the previous
+    SelectBitmap(object->window_model.hdcMem, hbmOld);
 }
 
 static void OnPaint(HWND hWnd, InternalColorScaleState *object)
@@ -459,11 +459,10 @@ static FLOAT WindowCoordsToIndicatorLocation(HWND hWnd, InternalColorScaleState 
 
     // Clamp the POINT to the color_rect
     window_coordinates.x = ClampLONG(window_coordinates.x, object->window_model.color_rect.left, object->window_model.color_rect.right);
-    window_coordinates.y = ClampLONG(window_coordinates.y, object->window_model.color_rect.top, object->window_model.color_rect.bottom);
+    window_coordinates.y = ClampLONG(window_coordinates.y, object->window_model.color_rect.bottom, object->window_model.color_rect.top);
 
     WIDGETNORMALIZEDCOORDS normalized_coords = WindowCoordsToWidgetNormalizedCoords(window_coordinates,
-                                                                                    (SIZE){ .cx = rect.right  - rect.left,
-                                                                                            .cy = rect.bottom - rect.top});
+                                                                                    ClientRectToSize(rect));
 
     return Clamp(normalized_coords.x, 0.0f, 1.0f);
 }
@@ -553,25 +552,23 @@ static void ColorScaleDrawColorIndicator(InternalColorScaleState *object, SIZE w
     assert(window_rect.cx >= 0);
     assert(window_rect.cy >= 0);
 
-    HDC hdc = object->window_model.hdcMem;
-    INT c_rect_width  = object->window_model.color_rect.right - object->window_model.color_rect.left;
-    INT c_rect_height = object->window_model.color_rect.bottom - object->window_model.color_rect.top;
-
+    HDC    hdc = object->window_model.hdcMem;
     HPEN   hOldPen   = SelectPen(hdc, object->window_model.indicator_outline_pen);
     HBRUSH hOldBrush = SelectBrush(hdc, object->window_model.indicator_fill_brush);
 
     FLOAT   unit_position = object->generic_model.indicator_location;
-    //LONG    indicator_in_window_coords = (LONG)(unit_position * window_rect.cx + 0.5f);
-    //LONG    indicator_in_color_window_coords = (LONG)(unit_position * c_rect_width + 0.5f);
-    //LONG    indicator_in_window_coords = indicator_in_color_window_coords + object->window_model.horizontal_margin;
     LONG    indicator_in_window_coords = IndicatorLocationToWindowXCoord(object);
     LONG    triangle_height     = (LONG)(window_rect.cy * 0.5f + 0.5f);
     LONG    triangle_base_width = (LONG)(triangle_height / SQRT_3_OVER_2 + 0.5f);
+    LONG    half_base_w         = triangle_base_width / 2;
+
+    // NOTE: 'window_rect' is a SIZE, which is 1 GREATER than the window coords.
+    LONG    bottom_window_coord = window_rect.cy - 1;
 
     POINT   triangle_points[3] = {
-        { .x = indicator_in_window_coords, .y = window_rect.cy - triangle_height - 1}, // Top of triangle
-        { .x = indicator_in_window_coords - (triangle_base_width / 2), .y = window_rect.cy - 1}, // Bottom-Left
-        { .x = indicator_in_window_coords + (triangle_base_width / 2), .y = window_rect.cy - 1}  // Bottom-Right
+        { .x = indicator_in_window_coords, .y = bottom_window_coord - triangle_height - 1}, // Top of triangle
+        { .x = indicator_in_window_coords - half_base_w, .y = bottom_window_coord - 1}, // Bottom-Left
+        { .x = indicator_in_window_coords + half_base_w, .y = bottom_window_coord - 1}  // Bottom-Right
     };
 
     BOOL success = Polygon(hdc, triangle_points, 3);
@@ -585,7 +582,7 @@ static void ColorScaleRenderToOffscreen(HWND hWnd, InternalColorScaleState *obje
     assert(object);
 
     RECT    window_rect;
-    HGDIOBJ oldBrush = SelectObject(object->window_model.hdcMem, object->window_model.offscreen_bitmap);
+    HBITMAP oldBrush = SelectBitmap(object->window_model.hdcMem, object->window_model.offscreen_bitmap);
 
     GetClientRect(hWnd, &window_rect);
 
@@ -608,9 +605,9 @@ static void ColorScaleRenderToOffscreen(HWND hWnd, InternalColorScaleState *obje
                   object->window_model.color_area_outline_brush);
 
         // Draw the color indicator based on the current HSV color
-        ColorScaleDrawColorIndicator(object, (SIZE) { .cx = window_rect.right - window_rect.left, .cy = window_rect.bottom - window_rect.top });
+        ColorScaleDrawColorIndicator(object, ClientRectToSize(window_rect));
     }
-    SelectObject(object->window_model.hdcMem, oldBrush);
+    SelectBitmap(object->window_model.hdcMem, oldBrush);
 }
 
 static LRESULT CALLBACK ColorScaleWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
@@ -1019,6 +1016,7 @@ void ColorScaleGDIUpdateSampleColors(HWND hWnd, PColorScaleSamples updated_sampl
         // is NOT the samples in this model...
         if ( object->generic_model.samples != updated_samples )
         {
+            // TODO
         }
         RecomputeVertexColorsFromSamples(object->window_model.vertex, updated_samples);
         ColorScaleRenderToOffscreen(hWnd, object);
