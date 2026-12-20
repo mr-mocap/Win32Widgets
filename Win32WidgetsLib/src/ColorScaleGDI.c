@@ -9,6 +9,8 @@
 #include <assert.h>
 #include <math.h>
 
+/** @file */
+
 #define OUTPUT_DEBUG_INFO !NDEBUG
 
 // Use after window creation & during widget lifetime
@@ -26,18 +28,19 @@
  *  @{
  */
 
-//  Memory strategy:
-//  Allocate a chunk of memory big enough to hold THIS structure PLUS
-//  an array of TRIVERTEX structures AND GRADIENT_RECT structures.
-//
-//  Set 'vertices' to point to the appropriate place in memory (just after
-//  this structure) where the TRIVERTEX array will be.
-//
-//  Set 'mesh' to point to the appropriate place in memory (just after
-//  the TRIVERTEX array) where the GRADIENT_RECT array will be.
-
 /** The set of vertices and gradient rectangles used in the widget
  *  
+ *  @note Memory Strategy:
+ *
+ *        Allocate a chunk of memory big enough to hold THIS structure PLUS
+ *        an array of TRIVERTEX structures AND GRADIENT_RECT structures.
+
+ *        Set 'vertices' to point to the appropriate place in memory (just after
+ *        this structure) where the TRIVERTEX array will be.
+ *
+ *        Set 'mesh' to point to the appropriate place in memory (just after
+ *        the TRIVERTEX array) where the GRADIENT_RECT array will be.
+ *        
  *  @see GDIPart
  */
 typedef struct _Vertices
@@ -116,7 +119,7 @@ const LPCWSTR ColorScaleGDIClassName = _TEXT("ColorScaleGDI");
 // Function Declarations
 void ColorScaleRenderToOffscreen(HWND , InternalColorScaleState *);
 
-static void ConstructColorScalePart(ColorScalePart *object, PColorScaleSamples s)
+static void ConstructColorScalePart(PColorScalePart object, PColorScaleSamples s)
 {
     assert(object);
 
@@ -164,7 +167,7 @@ static void ConstructVertices(PVertices vertex, PColorScaleSamples samples)
     }
 }
 
-static void RecomputeVertexCoords(InternalColorScaleState *object, SIZE window_size)
+static void RecomputeVertexCoords(PInternalColorScaleState object, SIZE window_size)
 {
     PVertices          vertex  = object->window_model.vertex;
     PColorScaleSamples samples = object->generic_model.samples;
@@ -287,7 +290,7 @@ static void DeleteVertices(PVertices vertex)
     free(vertex);
 }
 
-static void ConstructGDIPart(GDIPart *object, LPCREATESTRUCT create_struct, HWND hWnd)
+static void ConstructGDIPart(PGDIPart object, LPCREATESTRUCT create_struct, HWND hWnd)
 {
     assert(object);
 
@@ -321,7 +324,7 @@ static void ConstructGDIPart(GDIPart *object, LPCREATESTRUCT create_struct, HWND
     }
 }
 
-static void DestructColorScalePart(ColorScalePart *object)
+static void DestructColorScalePart(PColorScalePart object)
 {
     assert(object);
 
@@ -332,7 +335,7 @@ static void DestructColorScalePart(ColorScalePart *object)
     object->samples = NULL;
 }
 
-static void DestructGDIPart(GDIPart *object)
+static void DestructGDIPart(PGDIPart object)
 {
     assert(object);
 
@@ -371,7 +374,7 @@ static void DestructGDIPart(GDIPart *object)
     // What do we do if the hdcMem isn't deleted?
 }
 
-static void ConstructInternalColorScaleState(InternalColorScaleState *object, HWND hWnd, LPCREATESTRUCT create_struct)
+static void ConstructInternalColorScaleState(PInternalColorScaleState object, HWND hWnd, LPCREATESTRUCT create_struct)
 {
     assert(object);
 
@@ -379,7 +382,7 @@ static void ConstructInternalColorScaleState(InternalColorScaleState *object, HW
     ConstructGDIPart(&object->window_model, create_struct, hWnd);
 }
 
-static void DestructInternalColorScaleState(InternalColorScaleState *object)
+static void DestructInternalColorScaleState(PInternalColorScaleState object)
 {
     assert(object);
 
@@ -387,21 +390,21 @@ static void DestructInternalColorScaleState(InternalColorScaleState *object)
     DestructGDIPart(&object->window_model);
 }
 
-static InternalColorScaleState *NewInternalColorScaleState(HWND hWnd, LPCREATESTRUCT create_struct)
+static PInternalColorScaleState NewInternalColorScaleState(HWND hWnd, LPCREATESTRUCT create_struct)
 {
-    InternalColorScaleState *internal_state = (InternalColorScaleState *)malloc( sizeof(InternalColorScaleState) );
+    PInternalColorScaleState internal_state = (PInternalColorScaleState)malloc( sizeof(InternalColorScaleState) );
 
     ConstructInternalColorScaleState(internal_state, hWnd, create_struct);
     return internal_state;
 }
 
-static void DeleteInternalColorScaleState(InternalColorScaleState *object)
+static void DeleteInternalColorScaleState(PInternalColorScaleState object)
 {
     DestructInternalColorScaleState(object);
     free(object);
 }
 
-static void InternalColorScaleState_SetSize(InternalColorScaleState *object, SIZE new_window_size, HWND hWnd)
+static void InternalColorScaleState_SetSize(PInternalColorScaleState object, SIZE new_window_size, HWND hWnd)
 {
     assert(object);
 
@@ -448,7 +451,7 @@ static void OnSize(HWND hWnd, UINT state, int width, int height)
     }
 }
 
-static void ColorScalePaint(HWND hWnd, LPPAINTSTRUCT lpPS, InternalColorScaleState *object)
+static void ColorScalePaint(HWND hWnd, LPPAINTSTRUCT lpPS, PInternalColorScaleState object)
 {
     // PAINTing means that we just copy the offscreen image to the visible window.
     //
@@ -473,7 +476,7 @@ static void ColorScalePaint(HWND hWnd, LPPAINTSTRUCT lpPS, InternalColorScaleSta
     SelectBitmap(object->window_model.hdcMem, hbmOld);
 }
 
-static void OnPaint(HWND hWnd, InternalColorScaleState *object)
+static void OnPaint(HWND hWnd, PInternalColorScaleState object)
 {
     PAINTSTRUCT ps;
 
@@ -484,7 +487,7 @@ static void OnPaint(HWND hWnd, InternalColorScaleState *object)
     EndPaint(hWnd, &ps);
 }
 
-static FLOAT WindowCoordsToIndicatorLocation(HWND hWnd, InternalColorScaleState *object, POINT window_coordinates)
+static FLOAT WindowCoordsToIndicatorLocation(HWND hWnd, PInternalColorScaleState object, POINT window_coordinates)
 {
     assert(object);
 
@@ -504,7 +507,7 @@ static FLOAT WindowCoordsToIndicatorLocation(HWND hWnd, InternalColorScaleState 
     return Clamp(normalized_coords.x, 0.0f, 1.0f);
 }
 
-LONG IndicatorLocationToWindowXCoord(InternalColorScaleState *object)
+LONG IndicatorLocationToWindowXCoord(PInternalColorScaleState object)
 {
     assert(object);
 
@@ -547,7 +550,7 @@ static void ColorScaleNotifyValueChanged(HWND hWnd)
     SendMessage( GetParent(hWnd), WM_NOTIFY, hdr.idFrom, (LPARAM)&hdr);
 }
 
-static void ColorScaleHandleMouseLButtonDown(HWND hWnd, int xPos, int yPos, InternalColorScaleState *object)
+static void ColorScaleHandleMouseLButtonDown(HWND hWnd, int xPos, int yPos, PInternalColorScaleState object)
 {
     assert(object);
 
@@ -560,7 +563,7 @@ static void ColorScaleHandleMouseLButtonDown(HWND hWnd, int xPos, int yPos, Inte
     ColorScaleGDISetScaleValue(hWnd, indicator_location, TRUE);
 }
 
-static void ColorScaleHandleMouseLButtonUp(HWND hWnd, int xPos, int yPos, InternalColorScaleState *object)
+static void ColorScaleHandleMouseLButtonUp(HWND hWnd, int xPos, int yPos, PInternalColorScaleState object)
 {
     assert(object);
 
@@ -570,7 +573,7 @@ static void ColorScaleHandleMouseLButtonUp(HWND hWnd, int xPos, int yPos, Intern
         ReleaseCapture();
 }
 
-static void ColorScaleHandleMouseMove(HWND hWnd, int xPos, int yPos, InternalColorScaleState *object)
+static void ColorScaleHandleMouseMove(HWND hWnd, int xPos, int yPos, PInternalColorScaleState object)
 {
     assert(object);
 
@@ -583,7 +586,7 @@ static void ColorScaleHandleMouseMove(HWND hWnd, int xPos, int yPos, InternalCol
     }
 }
 
-static void ColorScaleDrawColorIndicator(InternalColorScaleState *object, SIZE window_rect)
+static void ColorScaleDrawColorIndicator(PInternalColorScaleState object, SIZE window_rect)
 {
     assert(object);
     assert(window_rect.cx >= 0);
@@ -632,7 +635,7 @@ static void ColorScaleDrawColorIndicator(InternalColorScaleState *object, SIZE w
     SelectPen(hdc, hOldPen);
 }
 
-static void ColorScaleRenderToOffscreen(HWND hWnd, InternalColorScaleState *object)
+static void ColorScaleRenderToOffscreen(HWND hWnd, PInternalColorScaleState object)
 {
     assert(object);
 

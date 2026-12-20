@@ -10,6 +10,8 @@
 #include <limits.h>
 
 
+/** @file */
+
 #define OUTPUT_DEBUG_INFO !NDEBUG
 #define RETRIEVE_USER_DATA(hwnd) ((PInternalColorHexagonState)GetWindowLongPtr(hwnd, GWLP_USERDATA))
 
