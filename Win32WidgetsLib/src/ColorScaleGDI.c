@@ -22,6 +22,10 @@
 // For GradientFill
 #pragma comment(lib, "Msimg32")
 
+/** @name Internal Structures
+ *  @{
+ */
+
 //  Memory strategy:
 //  Allocate a chunk of memory big enough to hold THIS structure PLUS
 //  an array of TRIVERTEX structures AND GRADIENT_RECT structures.
@@ -31,6 +35,11 @@
 //
 //  Set 'mesh' to point to the appropriate place in memory (just after
 //  the TRIVERTEX array) where the GRADIENT_RECT array will be.
+
+/** The set of vertices and gradient rectangles used in the widget
+ *  
+ *  @see GDIPart
+ */
 typedef struct _Vertices
 {
     size_t         vertex_count;
@@ -39,12 +48,21 @@ typedef struct _Vertices
     PGRADIENT_RECT rect;
 } Vertices, *PVertices, *LPVertices;
 
+/** The Callback structure used in the ColorScaleGDISetScaleValue mechanism
+ * 
+ *  @see ColorScaleGDISetScaleValue
+ */
 typedef struct _SetScaleValueMessage
 {
     FLOAT new_scale_value;
     BOOL  callback;
 } SetScaleValueMessage, *PSetScaleValueMessage;
 
+/** This is the part of the model that is generic and non-window-system specific
+ * 
+ *  This is used to hold the general state of the widget in a way that
+ *  is independent of any windowing system specifics.
+ */
 typedef struct _ColorScalePart
 {
     FLOAT indicator_location; // 0 - 1
@@ -52,6 +70,11 @@ typedef struct _ColorScalePart
     PColorScaleSamples samples;
 } ColorScalePart, *PColorScalePart, *LPColorScalePart;
 
+/** This is the part of the model specific for a windowing system
+ * 
+ *  This holds data necessary for performing operations within a
+ *  windowing system.
+ */
 typedef struct _GDIPart
 {
     HDC       hdcMem;
@@ -66,11 +89,23 @@ typedef struct _GDIPart
     RECT      color_rect;
 } GDIPart, *PGDIPart, *LPGDIPart;
 
+/** The object (model) representing the widget
+ * 
+ *  It is broken into two parts:
+ *     ) A generic part
+ *     ) A window system specific part
+ * 
+ *  The generic part is meant to represent the
+ *  widget in the most generic way and independent of
+ *  any window system used.
+ */
 typedef struct _InternalColorScaleState
 {
     ColorScalePart generic_model;
     GDIPart        window_model;
 } InternalColorScaleState, *PInternalColorScaleState;
+
+/// @}
 
 /** @name Static Global Variables
  *  @{

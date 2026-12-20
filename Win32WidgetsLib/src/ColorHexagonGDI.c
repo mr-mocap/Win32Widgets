@@ -30,8 +30,13 @@
 // we lay out a matrix in column-major order (i.e. last index is
 // the components of a column) in memory (since those are the basis vectors)
 
+/** @name Internal Structures
+ *  @{
+ */
+
 /** The Callback structure used in the ColorHexagonGDISetColor mechanism
  * 
+ *  @see ColorHexagonGDISetColor
  */
 typedef struct _SetHexagonColorMessage
 {
@@ -39,6 +44,11 @@ typedef struct _SetHexagonColorMessage
     BOOL          callback;
 } SetHexagonColorMessage, *PSetHexagonColorMessage;
 
+/** This is the part of the model that is generic and non-window-system specific
+ * 
+ *  This is used to hold the general state of the widget in a way that
+ *  is independent of any windowing system specifics.
+ */
 typedef struct _ColorHexagonPart
 {
     UNITHSVTRIPLE          color;
@@ -47,6 +57,11 @@ typedef struct _ColorHexagonPart
     FLOAT                  indicator_radius;
 } ColorHexagonPart, *PColorHexagonPart;
 
+/** This is the part of the model specific for a windowing system
+ * 
+ *  This holds data necessary for performing operations within a
+ *  windowing system.
+ */
 typedef struct _GDIPart
 {
     TRIVERTEX vertex[7];
@@ -64,11 +79,23 @@ typedef struct _GDIPart
     HBRUSH    background_brush;
 } GDIPart, *PGDIPart;
 
+/** The object (model) representing the widget
+ * 
+ *  It is broken into two parts:
+ *     ) A generic part
+ *     ) A window system specific part
+ * 
+ *  The generic part is meant to represent the
+ *  widget in the most generic way and independent of
+ *  any window system used.
+ */
 typedef struct _InternalColorHexagonState
 {
     ColorHexagonPart generic_model;
     GDIPart          window_model;
 } InternalColorHexagonState, *PInternalColorHexagonState;
+
+/// @}
 
 // Function Declarations
 void ColorHexagonRenderToOffscreen(HWND , PInternalColorHexagonState);
