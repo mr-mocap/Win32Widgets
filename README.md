@@ -67,6 +67,17 @@ Below are two examples of possible configurations of the slider:
 
 #### Behavior
 
+The widget holds a percentage value from 0.0 to 1.0.
+
+The user can define an HSV color at various percentages of choice during widget creation, with 2 example
+functions for the most common cases (for showing Hues of a color and for showing a color at each end).
+
+The widget will linearly interpolate the colors at the defined percentages when drawn.
+
+The current value of the widget will be shown with an indicator.
+
+The colored part of the widget will be a sub-rectangle of the window and represent the 0.0 to 1.0 range.
+
 ###### Win32 API
 
 - `ColorScaleGDIClassName`: The name of the ColorScaleGDI window class
