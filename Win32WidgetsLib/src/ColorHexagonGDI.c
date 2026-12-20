@@ -61,6 +61,7 @@ typedef struct _GDIPart
     HPEN      indicator_outline_white_pen;
     HPEN      indicator_outline_black_pen;
     HBRUSH    indicator_fill_brush;
+    HBRUSH    background_brush;
 } GDIPart, *PGDIPart;
 
 typedef struct _InternalColorHexagonState
@@ -250,6 +251,7 @@ static void ConstructGDIPart(PGDIPart object, LPCREATESTRUCT create_struct, HWND
     object->indicator_outline_black_pen = CreatePen(PS_SOLID, 1, RGB(0, 0, 0));
 
     object->indicator_fill_brush = GetStockObject(HOLLOW_BRUSH);
+    object->background_brush = CreateSolidBrush( GetSysColor(COLOR_WINDOW) );
 }
 
 static void DestructColorHexagonPart(PColorHexagonPart object)
@@ -304,6 +306,10 @@ static void DestructGDIPart(PGDIPart object)
 
         // NOTE: We DO NOT DELETE this brush because it is a stock object in GDI
         object->indicator_fill_brush = 0;
+
+        // But we DO delete THIS
+        DeleteBrush(object->background_brush);
+        object->background_brush = 0;
     }
 
     deleted = DeleteDC(object->hdcMem);
@@ -717,13 +723,7 @@ static void ColorHexagonRenderToOffscreen(HWND hWnd, PInternalColorHexagonState 
     GetClientRect(hWnd, &window_rect);
 
     // Erase the background of the window
-    {
-        HBRUSH  hbrBkGnd;
-
-        hbrBkGnd = CreateSolidBrush( GetSysColor(COLOR_WINDOW) );
-        FillRect(object->window_model.hdcMem, &window_rect, hbrBkGnd);
-        DeleteObject(hbrBkGnd);
-    }
+    FillRect(object->window_model.hdcMem, &window_rect, object->window_model.background_brush);
 
     // Render the hexagon
     {
