@@ -179,3 +179,8 @@ FLOAT Clamp(FLOAT input, FLOAT lower_bound, FLOAT upper_bound)
 {
     return fminf( fmaxf(input, lower_bound), upper_bound );
 }
+
+LONG ClampLONG(LONG input, LONG lower_bound, LONG upper_bound)
+{
+    return min( max(input, lower_bound), upper_bound );
+}

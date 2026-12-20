@@ -50,6 +50,29 @@ typedef struct _UNITHSVTRIPLE
  *  @{
  */
 #define COLOR16_MAX 0xFFFF
+
+#ifdef __cplusplus
+#define UNITRGB_WHITE { .red = 1.0f, .green = 1.0f, .blue = 1.0f }
+#define UNITRGB_BLACK { .red = 0.0f, .green = 0.0f, .blue = 0.0f }
+
+#define UNITRGB_RED   { .red = 1.0f, .green = 0.0f, .blue = 0.0f }
+#define UNITRGB_GREEN { .red = 0.0f, .green = 1.0f, .blue = 0.0f }
+#define UNITRGB_BLUE  { .red = 0.0f, .green = 0.0f, .blue = 1.0f }
+
+#define UNITRGB_CYAN    { .red = 0.0f, .green = 1.0f, .blue = 1.0f }
+#define UNITRGB_MAGENTA { .red = 1.0f, .green = 0.0f, .blue = 1.0f }
+#define UNITRGB_YELLOW  { .red = 1.0f, .green = 1.0f, .blue = 0.0f }
+#else
+#define UNITRGB_WHITE (UNITRGBTRIPLE){ .red = 1.0f, .green = 1.0f, .blue = 1.0f }
+
+#define UNITRGB_RED   (UNITRGBTRIPLE){ .red = 1.0f, .green = 0.0f, .blue = 0.0f }
+#define UNITRGB_GREEN (UNITRGBTRIPLE){ .red = 0.0f, .green = 1.0f, .blue = 0.0f }
+#define UNITRGB_BLUE  (UNITRGBTRIPLE){ .red = 0.0f, .green = 0.0f, .blue = 1.0f }
+
+#define UNITRGB_CYAN    (UNITRGBTRIPLE){ .red = 0.0f, .green = 1.0f, .blue = 1.0f }
+#define UNITRGB_MAGENTA (UNITRGBTRIPLE){ .red = 1.0f, .green = 0.0f, .blue = 1.0f }
+#define UNITRGB_YELLOW  (UNITRGBTRIPLE){ .red = 1.0f, .green = 1.0f, .blue = 0.0f }
+#endif
 /// @}
 
 /** @name Constructors

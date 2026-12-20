@@ -1,5 +1,6 @@
 #include "CppUnitTest.h"
 #include "Win32Widgets/Win32Widgets.h"
+#include "Win32Widgets/CoordinateSystems.h"
 #include <tchar.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
@@ -137,6 +138,20 @@ namespace Win32WidgetsTests
         // TODO: Add more tests for other colors and edge cases
     };
 
+    TEST_CLASS(CoordinateSystemsBehavior)
+    {
+    public:
+        TEST_METHOD(ClientRectToSizeUsesExclusiveRightAndBottomEdges)
+        {
+            {
+                SIZE size = ClientRectToSize({ .left = 0, .top = 0, .right = 300, .bottom = 100 });
+
+                Assert::AreEqual(300L, size.cx);
+                Assert::AreEqual(100L, size.cy);
+            }
+        }
+    };
+
     TEST_CLASS(ColorHexagonGDIBehavior)
     {
         HINSTANCE hInstance;
@@ -222,7 +237,7 @@ namespace Win32WidgetsTests
             Assert::AreEqual(0.0f, hsv.saturation, 0.0001f);
             Assert::AreEqual(1.0f, hsv.value, 0.0001f);
 
-            ColorHexagonGDISetColor(hColorHexagonWnd, UnitRGBTripleToUnitHSVTriple({ 1.0f, 0.0f, 0.0f }) );
+            ColorHexagonGDISetColor(hColorHexagonWnd, UnitRGBTripleToUnitHSVTriple({ 1.0f, 0.0f, 0.0f }), FALSE );
             hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
 
             // Test the color was set to red
@@ -381,7 +396,7 @@ namespace Win32WidgetsTests
 
         TEST_METHOD(ClickingOnCenterSetsColorToWhite)
         {
-            ColorHexagonGDISetColor( hColorHexagonWnd, UnitRGBTripleToUnitHSVTriple({ 1.0f, 0.0f, 0.0f }) );
+            ColorHexagonGDISetColor( hColorHexagonWnd, UnitRGBTripleToUnitHSVTriple({ 1.0f, 0.0f, 0.0f }), FALSE );
 
             // Set color to red first, then click on the center of the hexagon to set it back to white
             UNITRGBTRIPLE rgb = UnitHSVTripleToUnitRGBTriple( ColorHexagonGDIGetColor(hColorHexagonWnd) );

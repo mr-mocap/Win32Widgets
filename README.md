@@ -1,14 +1,17 @@
 # Win32Widgets
+
 A collection of hand-coded GUI widgets implemented using the Win32 C API.
 
 ## Widgets
 
-### ColorHexagon
+### ColorHexagonGDI
+
 A color picker widget that displays an RGB color as a hexagonal color space.
                  
 ![ColorHexagon](ColorHexagon.png)
 
 #### Behavior
+
 The widget holds a current color in HSV color format.
 
 The hexagon is drawn with the hue and saturation of the current color, with the entire surface of the hexagon representing
@@ -50,3 +53,35 @@ It is impossible to set the current color to a color that is not in the hexagon.
 - `CHM_SETCOLOR`
 - `CHM_GETCOLOR`
 - `CHM_VALUECHANGED`
+
+### ColorScaleGDI
+
+A slider widget that represents a value from 0.0 - 1.0.  Samples are associated with the widget and allow
+for a particular color to be set at a particular percentage.
+
+Below are two examples of possible configurations of the slider:
+
+![ColorScaleHue](ColorScaleHue.png) This shows "Hues"
+
+![ColorScaleTwoColor](ColorScaleTwoColor.png) This shows two colors, one at each end
+
+#### Behavior
+
+###### Win32 API
+
+- `ColorScaleGDIClassName`: The name of the ColorScaleGDI window class
+- `ATOM ColorScaleGDIRegisterClass(HINSTANCE hInstance)`: Registers the ColorScaleGDI window class
+- `BOOL ColorScaleGDIUnregisterClass(HINSTANCE hInstance)`: Unregisters the ColorScaleGDI window class
+- `PColorScaleSamples ColorScaleGDINewSamples(INT sample_count)`: Creates a set of samples for the widget
+- `PColorScaleSamples ColorScaleGDINewSamples_2Color(UNITRGBTRIPLE left_color, UNITRGBTRIPLE right_color)`: Creates 2 samples for the widget
+- `PColorScaleSamples ColorScaleGDINewSamples_HueValues()`: Creates samples for displaying Hues in the HSV color space (7 samples. 6 colors, but the last sample is the same as the first.)
+- `void ColorScaleGDIDeleteSamples(PColorScaleSamples samples)`: Frees the samples
+- `FLOAT ColorScaleGDIGetScaleValue(HWND scale_window)`: Gets the current value of the slider (0.0 - 1.0)
+- `void  ColorScaleGDISetScaleValue(HWND scale_window, FLOAT percentage, BOOL callback)`: Sets the current value of the slider (0.0 - 1.0)
+- `void ColorScaleGDIUpdateSampleColors(HWND scale_window, PColorScaleSamples updated_samples)`: Provides a method for overwriting the widget's samples and updating the widget's appearance
+
+###### Messages
+
+- `CSM_SETPERCENTAGE`
+- `CSM_GETPERCENTAGE`
+- `CSM_VALUECHANGED`
