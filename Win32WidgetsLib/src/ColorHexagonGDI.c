@@ -67,6 +67,7 @@ typedef struct _ColorHexagonPart
 typedef struct _GDIPart
 {
     TRIVERTEX vertex[7];
+    POINT     hex_outline[7];
     POINT     center;
     SIZE      window_size;
     SIZE      hexagon_size;
@@ -79,6 +80,7 @@ typedef struct _GDIPart
     HPEN      indicator_outline_black_pen;
     HBRUSH    indicator_fill_brush;
     HBRUSH    background_brush;
+    HPEN      hexagon_outline_pen;
 } GDIPart, *PGDIPart;
 
 /** The object (model) representing the widget
@@ -252,6 +254,12 @@ static void ConstructGDIPart(PGDIPart object, LPCREATESTRUCT create_struct, HWND
             object->vertex[6].Alpha = 0x0000;
         }
     }
+    {
+        POINT origin = { .x = 0, .y = 0 };
+
+        for ( int i = 0; i < 7; ++i )
+            object->hex_outline[i] = origin;
+    }
 
     {
         object->center.x = 0;
@@ -280,6 +288,7 @@ static void ConstructGDIPart(PGDIPart object, LPCREATESTRUCT create_struct, HWND
     object->indicator_outline_black_pen = CreatePen(PS_SOLID, 1, RGB(0, 0, 0));
 
     object->indicator_fill_brush = GetStockObject(HOLLOW_BRUSH);
+    object->hexagon_outline_pen = GetStockObject(WHITE_PEN);
     object->background_brush = GetSysColorBrush(COLOR_WINDOW);
 }
 
@@ -319,6 +328,13 @@ static void DestructGDIPart(PGDIPart object)
 
     object->indicator_radius_in_pixels = -1;
 
+    {
+        POINT origin = { .x = 0, .y = 0 };
+
+        for ( int i = 0; i < 7; ++i )
+            object->hex_outline[i] = origin;
+    }
+
     BOOL deleted;
 
     deleted = DeleteObject(object->offscreen_bitmap);
@@ -335,6 +351,7 @@ static void DestructGDIPart(PGDIPart object)
 
         // NOTE: We DO NOT DELETE this brush because it is a stock object in GDI
         object->indicator_fill_brush = 0;
+        object->hexagon_outline_pen = 0;
         object->background_brush = 0;
     }
 
@@ -379,10 +396,16 @@ void InternalColorHexagonState_SetSize(PInternalColorHexagonState object, SIZE n
 {
     assert(object);
 
+    if ( new_window_size.cx % 2 == 0 )
+        new_window_size.cx -= 1;
+    if ( new_window_size.cy % 2 == 0 )
+        new_window_size.cy -= 1;
+
     object->window_model.window_size = new_window_size;
 
     int  width = new_window_size.cx;
     int  height = new_window_size.cy;
+
     LONG height_2 = height / 2;
     LONG width_2  = width / 2;
 
@@ -429,6 +452,37 @@ void InternalColorHexagonState_SetSize(PInternalColorHexagonState object, SIZE n
     // Center (White)
     object->window_model.vertex[6].x = object->window_model.center.x;
     object->window_model.vertex[6].y = object->window_model.center.y;
+
+    // Hex Outline
+    {
+        // Red
+        object->window_model.hex_outline[0].x = object->window_model.vertex[0].x;
+        object->window_model.hex_outline[0].y = object->window_model.vertex[0].y;
+
+        // Yellow
+        object->window_model.hex_outline[1].x = object->window_model.vertex[1].x;
+        object->window_model.hex_outline[1].y = object->window_model.vertex[1].y;
+
+        // Green
+        object->window_model.hex_outline[2].x = object->window_model.vertex[2].x;
+        object->window_model.hex_outline[2].y = object->window_model.vertex[2].y;
+
+        // Cyan
+        object->window_model.hex_outline[3].x = object->window_model.vertex[3].x;
+        object->window_model.hex_outline[3].y = object->window_model.vertex[3].y;
+
+        // Blue
+        object->window_model.hex_outline[4].x = object->window_model.vertex[4].x;
+        object->window_model.hex_outline[4].y = object->window_model.vertex[4].y;
+
+        // Magenta
+        object->window_model.hex_outline[5].x = object->window_model.vertex[5].x;
+        object->window_model.hex_outline[5].y = object->window_model.vertex[5].y;
+
+        // Red again
+        object->window_model.hex_outline[6].x = object->window_model.vertex[0].x;
+        object->window_model.hex_outline[6].y = object->window_model.vertex[0].y;
+    }
 
     // Recreate the offscreen bitmap
     DeleteObject(object->window_model.offscreen_bitmap); // First, destroy the old bitmap and memory device context
@@ -760,6 +814,10 @@ static void ColorHexagonRenderToOffscreen(HWND hWnd, PInternalColorHexagonState 
                      (PTRIVERTEX)&(object->window_model.vertex), 7,
                      (PVOID)HexagonTriangles, 6,
                      GRADIENT_FILL_TRIANGLE);
+
+        // Draw the hexagon outline
+        SelectPen(object->window_model.hdcMem, object->window_model.hexagon_outline_pen);
+        Polyline(object->window_model.hdcMem, object->window_model.hex_outline, 7);
 
         // Draw the color indicator based on the current HSV color
         ColorHexagonDrawColorIndicator(object);
@@ -1185,6 +1243,14 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
 #endif
             if ( (state == WA_INACTIVE) && object->generic_model.we_are_tracking_mouse )
                 object->generic_model.we_are_tracking_mouse = FALSE;
+        }
+        break;
+    case WM_GETMINMAXINFO:
+        {
+            LPMINMAXINFO lpMMI = (LPMINMAXINFO)lParam;
+
+            lpMMI->ptMinTrackSize.x = 20;
+            lpMMI->ptMinTrackSize.y = 20;
         }
         break;
     case WM_DESTROY:
