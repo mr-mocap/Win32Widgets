@@ -37,7 +37,7 @@
  *
  *        Allocate a chunk of memory big enough to hold THIS structure PLUS
  *        an array of TRIVERTEX structures AND GRADIENT_RECT structures.
-
+ *
  *        Set 'vertices' to point to the appropriate place in memory (just after
  *        this structure) where the TRIVERTEX array will be.
  *
