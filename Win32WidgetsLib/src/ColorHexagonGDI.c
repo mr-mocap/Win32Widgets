@@ -15,6 +15,9 @@
 #define OUTPUT_DEBUG_INFO !NDEBUG
 #define RETRIEVE_USER_DATA(hwnd) ((PInternalColorHexagonState)GetWindowLongPtr(hwnd, GWLP_USERDATA))
 
+#define HEXAGON_MIN_WIDTH  30
+#define HEXAGON_MIN_HEIGHT 30
+
 // Color Constants
 #define RED_UNITRGBTRIPLE   (UNITRGBTRIPLE){ 1.0f, 0.0f, 0.0f }
 #define GREEN_UNITRGBTRIPLE (UNITRGBTRIPLE){ 0.0f, 1.0f, 0.0f }
@@ -1245,12 +1248,12 @@ static LRESULT CALLBACK ColorHexagonWndProc(HWND hWnd, UINT message, WPARAM wPar
                 object->generic_model.we_are_tracking_mouse = FALSE;
         }
         break;
-    case WM_GETMINMAXINFO:
+    case WM_WINDOWPOSCHANGING:
         {
-            LPMINMAXINFO lpMMI = (LPMINMAXINFO)lParam;
+            LPWINDOWPOS lpWPos = (LPWINDOWPOS)lParam;
 
-            lpMMI->ptMinTrackSize.x = 20;
-            lpMMI->ptMinTrackSize.y = 20;
+            if ( (lpWPos->cx <= HEXAGON_MIN_WIDTH) || (lpWPos->cy <= HEXAGON_MIN_HEIGHT) )
+                lpWPos->flags |= SWP_NOSIZE;
         }
         break;
     case WM_DESTROY:
