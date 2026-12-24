@@ -21,6 +21,9 @@
 
 #define ALIGN_UP(x, a) (((x) + ((a) - 1)) & ~((a) - 1))
 
+#define COLORSCALE_MIN_WIDTH  20
+#define COLORSCALE_MIN_HEIGHT 10
+
 // For GradientFill
 #pragma comment(lib, "Msimg32")
 
@@ -918,6 +921,14 @@ static LRESULT CALLBACK ColorScaleWndProc(HWND hWnd, UINT message, WPARAM wParam
                     }
                 }
             }
+        }
+        break;
+    case WM_WINDOWPOSCHANGING:
+        {
+            LPWINDOWPOS lpWPos = (LPWINDOWPOS)lParam;
+
+            if ( (lpWPos->cx <= COLORSCALE_MIN_WIDTH) || (lpWPos->cy <= COLORSCALE_MIN_HEIGHT) )
+                lpWPos->flags |= SWP_NOSIZE;
         }
         break;
     case WM_DESTROY:
