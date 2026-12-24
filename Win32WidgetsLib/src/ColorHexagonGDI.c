@@ -280,7 +280,7 @@ static void ConstructGDIPart(PGDIPart object, LPCREATESTRUCT create_struct, HWND
     object->indicator_outline_black_pen = CreatePen(PS_SOLID, 1, RGB(0, 0, 0));
 
     object->indicator_fill_brush = GetStockObject(HOLLOW_BRUSH);
-    object->background_brush = CreateSolidBrush( GetSysColor(COLOR_WINDOW) );
+    object->background_brush = GetSysColorBrush(COLOR_WINDOW);
 }
 
 static void DestructColorHexagonPart(PColorHexagonPart object)
@@ -335,9 +335,6 @@ static void DestructGDIPart(PGDIPart object)
 
         // NOTE: We DO NOT DELETE this brush because it is a stock object in GDI
         object->indicator_fill_brush = 0;
-
-        // But we DO delete THIS
-        DeleteBrush(object->background_brush);
         object->background_brush = 0;
     }
 
@@ -1225,7 +1222,7 @@ ATOM ColorHexagonGDIRegisterClass(HINSTANCE hInstance)
     wcex.style = CS_HREDRAW | CS_VREDRAW;
     wcex.lpfnWndProc = ColorHexagonWndProc;
     wcex.hInstance = hInstance;
-    wcex.hbrBackground = (HBRUSH)(COLOR_WINDOW);
+    wcex.hbrBackground = GetSysColorBrush(COLOR_WINDOW);
     wcex.lpszClassName = ColorHexagonGDIClassName;
     wcex.hCursor = LoadCursor(NULL, IDC_ARROW);
 
