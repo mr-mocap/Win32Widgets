@@ -3,7 +3,7 @@
 
 #include "framework.h"
 #include <Win32Widgets/ColorHexagonGDI.h>
-#include <Win32Widgets/ColorScaleGDI.h>
+#include <Win32Widgets/ColorSliderGDI.h>
 
 #define MAX_LOADSTRING 100
 
@@ -26,9 +26,9 @@ INT  hColorScaleHeight = 25;
 INT  VerticalMargin = 10;
 INT  OuterMargin = 10;
 
-PColorScaleSamples HueScaleSamples;
-PColorScaleSamples SaturationScaleSamples;
-PColorScaleSamples ValueScaleSamples;
+PColorSliderSamples HueScaleSamples;
+PColorSliderSamples SaturationScaleSamples;
+PColorSliderSamples ValueScaleSamples;
 
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                      _In_opt_ HINSTANCE hPrevInstance,
@@ -45,7 +45,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     LoadStringW(hInstance, IDC_WIN32WIDGETS, szWindowClass, MAX_LOADSTRING);
     MyRegisterClass(hInstance);
     ColorHexagonGDIRegisterClass(hInstance);
-    ColorScaleGDIRegisterClass(hInstance);
+    ColorSliderGDIRegisterClass(hInstance);
 
     // Perform application initialization:
     if (!InitInstance (hInstance, nCmdShow))
@@ -134,7 +134,7 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 
    // Create the ColorHexagon window
    {
-       PColorScaleSamples samples = ColorScaleGDINewSamples_2Color(UNITRGB_WHITE, UNITRGB_RED);
+       PColorSliderSamples samples = ColorSliderGDINewSamples_2Color(UNITRGB_WHITE, UNITRGB_RED);
 
        HWND hColorHexagonWnd = CreateWindow(
                                    ColorHexagonGDIClassName,
@@ -160,11 +160,11 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 
    // Create the ColorScale window for the Hue
    {
-       HueScaleSamples = ColorScaleGDINewSamples_HueValues();
+       HueScaleSamples = ColorSliderGDINewSamples_HueValues();
 
        hColorScaleHueWnd = CreateWindowEx(
                                    WS_EX_CLIENTEDGE,
-                                   ColorScaleGDIClassName,
+                                   ColorSliderGDIClassName,
                                    _TEXT("Hue Color Scale"),
                                    WS_CHILD | WS_VISIBLE,
                                    OuterMargin,
@@ -176,7 +176,7 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
                                    hInstance,
                                    HueScaleSamples);
 
-       ColorScaleGDISetScaleValue(hColorScaleHueWnd, hsv_color.hue, FALSE);
+       ColorSliderGDISetSliderValue(hColorScaleHueWnd, hsv_color.hue, FALSE);
 
        if ( !hColorScaleHueWnd )
            return FALSE;
@@ -187,11 +187,11 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 
    // Create the ColorScale window for the Saturation
    {
-       SaturationScaleSamples = ColorScaleGDINewSamples_2Color(UNITRGB_WHITE, UNITRGB_RED);
+       SaturationScaleSamples = ColorSliderGDINewSamples_2Color(UNITRGB_WHITE, UNITRGB_RED);
 
        hColorScaleSaturationWnd = CreateWindowEx(
                                    WS_EX_CLIENTEDGE,
-                                   ColorScaleGDIClassName,
+                                   ColorSliderGDIClassName,
                                    _TEXT("Saturation Color Scale"),
                                    WS_CHILD | WS_VISIBLE,
                                    OuterMargin,
@@ -203,7 +203,7 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
                                    hInstance,
                                    SaturationScaleSamples);
 
-        ColorScaleGDISetScaleValue(hColorScaleSaturationWnd, hsv_color.saturation, FALSE);
+        ColorSliderGDISetSliderValue(hColorScaleSaturationWnd, hsv_color.saturation, FALSE);
 
        if ( !hColorScaleSaturationWnd )
            return FALSE;
@@ -214,11 +214,11 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 
    // Create the ColorScale window for the Value
    {
-       ValueScaleSamples = ColorScaleGDINewSamples_2Color(UNITRGB_BLACK, UNITRGB_WHITE);
+       ValueScaleSamples = ColorSliderGDINewSamples_2Color(UNITRGB_BLACK, UNITRGB_WHITE);
 
        hColorScaleValueWnd = CreateWindowEx(
                                    WS_EX_CLIENTEDGE,
-                                   ColorScaleGDIClassName,
+                                   ColorSliderGDIClassName,
                                    _TEXT("Value Color Scale"),
                                    WS_CHILD | WS_VISIBLE,
                                    OuterMargin,
@@ -230,7 +230,7 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
                                    hInstance,
                                    ValueScaleSamples);
 
-        ColorScaleGDISetScaleValue(hColorScaleValueWnd, hsv_color.value, FALSE);
+        ColorSliderGDISetSliderValue(hColorScaleValueWnd, hsv_color.value, FALSE);
 
        if ( !hColorScaleValueWnd )
            return FALSE;
@@ -338,15 +338,15 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 
                 if ( callback_data->hwndFrom == hColorScaleHueWnd )
                 {
-                    hsv_color.hue = ColorScaleGDIGetScaleValue(hColorScaleHueWnd);
+                    hsv_color.hue = ColorSliderGDIGetSliderValue(hColorScaleHueWnd);
                 }
                 else if ( callback_data->hwndFrom == hColorScaleSaturationWnd )
                 {
-                    hsv_color.saturation = ColorScaleGDIGetScaleValue(hColorScaleSaturationWnd);
+                    hsv_color.saturation = ColorSliderGDIGetSliderValue(hColorScaleSaturationWnd);
                 }
                 else if ( callback_data->hwndFrom == hColorScaleValueWnd )
                 {
-                    hsv_color.value = ColorScaleGDIGetScaleValue(hColorScaleValueWnd);
+                    hsv_color.value = ColorSliderGDIGetSliderValue(hColorScaleValueWnd);
                 }
                 ColorHexagonGDISetColor(hColorHexagonWnd, hsv_color, FALSE);
             }
@@ -362,18 +362,18 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                     {
                         // Saturation
                         SaturationScaleSamples->sample[1].color = rgb;
-                        ColorScaleGDIUpdateSampleColors(hColorScaleSaturationWnd, SaturationScaleSamples);
+                        ColorSliderGDIUpdateSampleColors(hColorScaleSaturationWnd, SaturationScaleSamples);
                     }
                     {
                         // Value
                         ValueScaleSamples->sample[1].color = rgb;
-                        ColorScaleGDIUpdateSampleColors(hColorScaleValueWnd, ValueScaleSamples);
+                        ColorSliderGDIUpdateSampleColors(hColorScaleValueWnd, ValueScaleSamples);
                     }
                 }
 
-                ColorScaleGDISetScaleValue(hColorScaleHueWnd, hsv_color.hue, FALSE);
-                ColorScaleGDISetScaleValue(hColorScaleSaturationWnd, hsv_color.saturation, FALSE);
-                ColorScaleGDISetScaleValue(hColorScaleValueWnd, hsv_color.value, FALSE);
+                ColorSliderGDISetSliderValue(hColorScaleHueWnd, hsv_color.hue, FALSE);
+                ColorSliderGDISetSliderValue(hColorScaleSaturationWnd, hsv_color.saturation, FALSE);
+                ColorSliderGDISetSliderValue(hColorScaleValueWnd, hsv_color.value, FALSE);
             }
         }
         break;

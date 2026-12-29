@@ -1,4 +1,4 @@
-#include <Win32Widgets/ColorScaleGDI.h>
+#include <Win32Widgets/ColorSliderGDI.h>
 #include <Win32Widgets/CoordinateSystems.h>
 #include <Win32Widgets/MathConstants.h>
 #include <windowsx.h>
@@ -14,15 +14,15 @@
 #define OUTPUT_DEBUG_INFO !NDEBUG
 
 // Use after window creation & during widget lifetime
-#define RETRIEVE_USER_DATA(hwnd) ((PInternalColorScaleState)GetWindowLongPtr(hwnd, GWLP_USERDATA))
+#define RETRIEVE_USER_DATA(hwnd) ((PInternalColorSliderState)GetWindowLongPtr(hwnd, GWLP_USERDATA))
 
 // Use during window creation
-#define RETRIEVE_SAMPLES(cs) ((PColorScaleSamples)(cs->lpCreateParams))
+#define RETRIEVE_SAMPLES(cs) ((PColorSliderSamples)(cs->lpCreateParams))
 
 #define ALIGN_UP(x, a) (((x) + ((a) - 1)) & ~((a) - 1))
 
-#define COLORSCALE_MIN_WIDTH  20
-#define COLORSCALE_MIN_HEIGHT 10
+#define COLORSLIDER_MIN_WIDTH  20
+#define COLORSLIDER_MIN_HEIGHT 10
 
 // For GradientFill
 #pragma comment(lib, "Msimg32")
@@ -54,27 +54,27 @@ typedef struct _Vertices
     PGRADIENT_RECT rect;
 } Vertices, *PVertices, *LPVertices;
 
-/** The Callback structure used in the ColorScaleGDISetScaleValue mechanism
+/** The Callback structure used in the ColorScaleGDISetSliderValue mechanism
  * 
- *  @see ColorScaleGDISetScaleValue
+ *  @see ColorSliderGDISetScaleValue
  */
-typedef struct _SetScaleValueMessage
+typedef struct _SetSliderValueMessage
 {
-    FLOAT new_scale_value;
+    FLOAT new_slider_value;
     BOOL  callback;
-} SetScaleValueMessage, *PSetScaleValueMessage;
+} SetSliderValueMessage, *PSetSliderValueMessage;
 
 /** This is the part of the model that is generic and non-window-system specific
  * 
  *  This is used to hold the general state of the widget in a way that
  *  is independent of any windowing system specifics.
  */
-typedef struct _ColorScalePart
+typedef struct _ColorSliderPart
 {
     FLOAT indicator_location; // 0 - 1
     BOOL  we_are_tracking_mouse;
-    PColorScaleSamples samples;
-} ColorScalePart, *PColorScalePart, *LPColorScalePart;
+    PColorSliderSamples samples;
+} ColorSliderPart, *PColorSliderPart, *LPColorSliderPart;
 
 /** This is the part of the model specific for a windowing system
  * 
@@ -105,24 +105,24 @@ typedef struct _GDIPart
  *  widget in the most generic way and independent of
  *  any window system used.
  */
-typedef struct _InternalColorScaleState
+typedef struct _InternalColorSliderState
 {
-    ColorScalePart generic_model;
-    GDIPart        window_model;
-} InternalColorScaleState, *PInternalColorScaleState;
+    ColorSliderPart generic_model;
+    GDIPart         window_model;
+} InternalColorSliderState, *PInternalColorSliderState;
 
 /// @}
 
 /** @name Static Global Variables
  *  @{
  */
-const LPCWSTR ColorScaleGDIClassName = _TEXT("ColorScaleGDI");
+const LPCWSTR ColorSliderGDIClassName = _TEXT("ColorSliderGDI");
 /// @}
 
 // Function Declarations
-void ColorScaleRenderToOffscreen(HWND , InternalColorScaleState *);
+void ColorSliderRenderToOffscreen(HWND , InternalColorSliderState *);
 
-static void ConstructColorScalePart(PColorScalePart object, PColorScaleSamples s)
+static void ConstructColorSliderPart(PColorSliderPart object, PColorSliderSamples s)
 {
     assert(object);
 
@@ -131,7 +131,7 @@ static void ConstructColorScalePart(PColorScalePart object, PColorScaleSamples s
     object->samples = s;
 }
 
-static void ConstructVertices(PVertices vertex, PColorScaleSamples samples)
+static void ConstructVertices(PVertices vertex, PColorSliderSamples samples)
 {
     assert(samples->count >= 2);
     assert(vertex->vertex_count == (2 * (samples->count - 1)));
@@ -170,10 +170,10 @@ static void ConstructVertices(PVertices vertex, PColorScaleSamples samples)
     }
 }
 
-static void RecomputeVertexCoords(PInternalColorScaleState object, SIZE window_size)
+static void RecomputeVertexCoords(PInternalColorSliderState object, SIZE window_size)
 {
     PVertices          vertex  = object->window_model.vertex;
-    PColorScaleSamples samples = object->generic_model.samples;
+    PColorSliderSamples samples = object->generic_model.samples;
     INT h_margin = object->window_model.horizontal_margin;
     INT v_margin = object->window_model.vertical_margin;
 
@@ -193,8 +193,8 @@ static void RecomputeVertexCoords(PInternalColorScaleState object, SIZE window_s
 
     for (size_t segment = 0; segment < vertex->rect_count; ++segment)
     {
-        PColorScaleSample first_sample  = &samples->sample[segment];
-        PColorScaleSample second_sample = &samples->sample[segment + 1];
+        PColorSliderSample first_sample  = &samples->sample[segment];
+        PColorSliderSample second_sample = &samples->sample[segment + 1];
         PTRIVERTEX upper_left_vertex  = &vertex->vertex[2 * segment];
         PTRIVERTEX lower_right_vertex = &vertex->vertex[2 * segment + 1];
 
@@ -205,13 +205,13 @@ static void RecomputeVertexCoords(PInternalColorScaleState object, SIZE window_s
     }
 }
 
-static void RecomputeVertexColorsFromSamples(PVertices vertex, PColorScaleSamples samples)
+static void RecomputeVertexColorsFromSamples(PVertices vertex, PColorSliderSamples samples)
 {
     assert(vertex->vertex_count == samples->count);
 
     for (size_t i = 0; i < samples->count; ++i)
     {
-        PColorScaleSample current_sample = &samples->sample[i];
+        PColorSliderSample current_sample = &samples->sample[i];
         PTRIVERTEX        current_vertex = &vertex->vertex[i];
         Color16RGBTriple  c16_rgb        = UnitRGBTripleToColor16RGBTriple(current_sample->color);
 
@@ -259,7 +259,7 @@ static void DestructVertices(PVertices vertex)
     }
 }
 
-static PVertices NewVertices(PColorScaleSamples samples)
+static PVertices NewVertices(PColorSliderSamples samples)
 {
     // Allocate as one chunk of memory and adjust pointers into the
     // appropriate place...
@@ -317,7 +317,7 @@ static void ConstructGDIPart(PGDIPart object, LPCREATESTRUCT create_struct, HWND
         ReleaseDC(hWnd, hdc);
     }
     {
-        PColorScaleSamples samps = RETRIEVE_SAMPLES(create_struct);
+        PColorSliderSamples samps = RETRIEVE_SAMPLES(create_struct);
 
         PVertices new_verts = NewVertices(samps);
 
@@ -327,14 +327,14 @@ static void ConstructGDIPart(PGDIPart object, LPCREATESTRUCT create_struct, HWND
     }
 }
 
-static void DestructColorScalePart(PColorScalePart object)
+static void DestructColorSliderPart(PColorSliderPart object)
 {
     assert(object);
 
     object->indicator_location = NAN;
     object->we_are_tracking_mouse = FALSE;
 
-    ColorScaleGDIDeleteSamples(object->samples);
+    ColorSliderGDIDeleteSamples(object->samples);
     object->samples = NULL;
 }
 
@@ -377,37 +377,37 @@ static void DestructGDIPart(PGDIPart object)
     // What do we do if the hdcMem isn't deleted?
 }
 
-static void ConstructInternalColorScaleState(PInternalColorScaleState object, HWND hWnd, LPCREATESTRUCT create_struct)
+static void ConstructInternalColorSliderState(PInternalColorSliderState object, HWND hWnd, LPCREATESTRUCT create_struct)
 {
     assert(object);
 
-    ConstructColorScalePart(&object->generic_model, (PColorScaleSamples)create_struct->lpCreateParams);
+    ConstructColorSliderPart(&object->generic_model, (PColorSliderSamples)create_struct->lpCreateParams);
     ConstructGDIPart(&object->window_model, create_struct, hWnd);
 }
 
-static void DestructInternalColorScaleState(PInternalColorScaleState object)
+static void DestructInternalColorSliderState(PInternalColorSliderState object)
 {
     assert(object);
 
-    DestructColorScalePart(&object->generic_model);
+    DestructColorSliderPart(&object->generic_model);
     DestructGDIPart(&object->window_model);
 }
 
-static PInternalColorScaleState NewInternalColorScaleState(HWND hWnd, LPCREATESTRUCT create_struct)
+static PInternalColorSliderState NewInternalColorSliderState(HWND hWnd, LPCREATESTRUCT create_struct)
 {
-    PInternalColorScaleState internal_state = (PInternalColorScaleState)malloc( sizeof(InternalColorScaleState) );
+    PInternalColorSliderState internal_state = (PInternalColorSliderState)malloc( sizeof(InternalColorSliderState) );
 
-    ConstructInternalColorScaleState(internal_state, hWnd, create_struct);
+    ConstructInternalColorSliderState(internal_state, hWnd, create_struct);
     return internal_state;
 }
 
-static void DeleteInternalColorScaleState(PInternalColorScaleState object)
+static void DeleteInternalColorSliderState(PInternalColorSliderState object)
 {
-    DestructInternalColorScaleState(object);
+    DestructInternalColorSliderState(object);
     free(object);
 }
 
-static void InternalColorScaleState_SetSize(PInternalColorScaleState object, SIZE new_window_size, HWND hWnd)
+static void InternalColorSliderState_SetSize(PInternalColorSliderState object, SIZE new_window_size, HWND hWnd)
 {
     assert(object);
 
@@ -424,7 +424,7 @@ static void InternalColorScaleState_SetSize(PInternalColorScaleState object, SIZ
     }
 
     RecomputeVertexCoords(object, new_window_size);
-    ColorScaleRenderToOffscreen(hWnd, object);
+    ColorSliderRenderToOffscreen(hWnd, object);
 }
 
 static void OnSize(HWND hWnd, UINT state, int width, int height)
@@ -437,15 +437,15 @@ static void OnSize(HWND hWnd, UINT state, int width, int height)
         _sntprintf_s(buffer,
                      _countof(buffer),
                      _TRUNCATE,
-                     _TEXT("%s: WM_SIZE { Width: %d, Height: %d }\n"), ColorScaleGDIClassName, width, height);
+                     _TEXT("%s: WM_SIZE { Width: %d, Height: %d }\n"), ColorSliderGDIClassName, width, height);
         OutputDebugString(buffer);
     }
 #endif
-    InternalColorScaleState *pState = RETRIEVE_USER_DATA(hWnd);
+    InternalColorSliderState *pState = RETRIEVE_USER_DATA(hWnd);
 
     if ( pState )
     {
-        InternalColorScaleState_SetSize(pState, (SIZE){ width, height }, hWnd);
+        InternalColorSliderState_SetSize(pState, (SIZE){ width, height }, hWnd);
 
         // We don't draw here.
         // We just change the size and then invalidate the window
@@ -454,7 +454,7 @@ static void OnSize(HWND hWnd, UINT state, int width, int height)
     }
 }
 
-static void ColorScalePaint(HWND hWnd, LPPAINTSTRUCT lpPS, PInternalColorScaleState object)
+static void ColorScalePaint(HWND hWnd, LPPAINTSTRUCT lpPS, PInternalColorSliderState object)
 {
     // PAINTing means that we just copy the offscreen image to the visible window.
     //
@@ -479,7 +479,7 @@ static void ColorScalePaint(HWND hWnd, LPPAINTSTRUCT lpPS, PInternalColorScaleSt
     SelectBitmap(object->window_model.hdcMem, hbmOld);
 }
 
-static void OnPaint(HWND hWnd, PInternalColorScaleState object)
+static void OnPaint(HWND hWnd, PInternalColorSliderState object)
 {
     PAINTSTRUCT ps;
 
@@ -490,7 +490,7 @@ static void OnPaint(HWND hWnd, PInternalColorScaleState object)
     EndPaint(hWnd, &ps);
 }
 
-static FLOAT WindowCoordsToIndicatorLocation(HWND hWnd, PInternalColorScaleState object, POINT window_coordinates)
+static FLOAT WindowCoordsToIndicatorLocation(HWND hWnd, PInternalColorSliderState object, POINT window_coordinates)
 {
     assert(object);
 
@@ -510,7 +510,7 @@ static FLOAT WindowCoordsToIndicatorLocation(HWND hWnd, PInternalColorScaleState
     return Clamp(normalized_coords.x, 0.0f, 1.0f);
 }
 
-LONG IndicatorLocationToWindowXCoord(PInternalColorScaleState object)
+static LONG IndicatorLocationToWindowXCoord(PInternalColorSliderState object)
 {
     assert(object);
 
@@ -530,7 +530,7 @@ LONG IndicatorLocationToWindowXCoord(PInternalColorScaleState object)
     return ClampLONG(window_coordinates.x, object->window_model.color_rect.left, object->window_model.color_rect.right - 1);
 }
 
-static void ColorScaleNotifyValueChanged(HWND hWnd)
+static void ColorSliderNotifyValueChanged(HWND hWnd)
 {
 #if OUTPUT_DEBUG_INFO
     {
@@ -540,7 +540,7 @@ static void ColorScaleNotifyValueChanged(HWND hWnd)
                      _countof(buffer),
                      _TRUNCATE,
                      _TEXT("%s: CSM_VALUECHANGED\n"),
-                     ColorScaleGDIClassName);
+                     ColorSliderGDIClassName);
         OutputDebugString(buffer);
     }
 #endif
@@ -553,7 +553,7 @@ static void ColorScaleNotifyValueChanged(HWND hWnd)
     SendMessage( GetParent(hWnd), WM_NOTIFY, hdr.idFrom, (LPARAM)&hdr);
 }
 
-static void ColorScaleHandleMouseLButtonDown(HWND hWnd, int xPos, int yPos, PInternalColorScaleState object)
+static void ColorSliderHandleMouseLButtonDown(HWND hWnd, int xPos, int yPos, PInternalColorSliderState object)
 {
     assert(object);
 
@@ -563,10 +563,10 @@ static void ColorScaleHandleMouseLButtonDown(HWND hWnd, int xPos, int yPos, PInt
 
     FLOAT indicator_location = WindowCoordsToIndicatorLocation(hWnd, object, (POINT){ .x = xPos, .y = yPos });
 
-    ColorScaleGDISetScaleValue(hWnd, indicator_location, TRUE);
+    ColorSliderGDISetSliderValue(hWnd, indicator_location, TRUE);
 }
 
-static void ColorScaleHandleMouseLButtonUp(HWND hWnd, int xPos, int yPos, PInternalColorScaleState object)
+static void ColorSliderHandleMouseLButtonUp(HWND hWnd, int xPos, int yPos, PInternalColorSliderState object)
 {
     assert(object);
 
@@ -576,7 +576,7 @@ static void ColorScaleHandleMouseLButtonUp(HWND hWnd, int xPos, int yPos, PInter
         ReleaseCapture();
 }
 
-static void ColorScaleHandleMouseMove(HWND hWnd, int xPos, int yPos, PInternalColorScaleState object)
+static void ColorSliderHandleMouseMove(HWND hWnd, int xPos, int yPos, PInternalColorSliderState object)
 {
     assert(object);
 
@@ -585,11 +585,11 @@ static void ColorScaleHandleMouseMove(HWND hWnd, int xPos, int yPos, PInternalCo
     {
         FLOAT indicator_location = WindowCoordsToIndicatorLocation(hWnd, object, (POINT){ .x = xPos, .y = yPos });
 
-        ColorScaleGDISetScaleValue(hWnd, indicator_location, TRUE);
+        ColorSliderGDISetSliderValue(hWnd, indicator_location, TRUE);
     }
 }
 
-static void ColorScaleDrawColorIndicator(PInternalColorScaleState object, SIZE window_rect)
+static void ColorSliderDrawColorIndicator(PInternalColorSliderState object, SIZE window_rect)
 {
     assert(object);
     assert(window_rect.cx >= 0);
@@ -614,7 +614,7 @@ static void ColorScaleDrawColorIndicator(PInternalColorScaleState object, SIZE w
                      _countof(buffer),
                      _TRUNCATE,
                      _TEXT("%s: DrawIndicator { Position: %f , X-Coord: %d, Tri-Width: %d, Tri-Height: %d, ColorScale Max X: %d }\n"),
-                     ColorScaleGDIClassName,
+                     ColorSliderGDIClassName,
                      object->generic_model.indicator_location,
                      indicator_in_window_coords,
                      triangle_base_width,
@@ -638,7 +638,7 @@ static void ColorScaleDrawColorIndicator(PInternalColorScaleState object, SIZE w
     SelectPen(hdc, hOldPen);
 }
 
-static void ColorScaleRenderToOffscreen(HWND hWnd, PInternalColorScaleState object)
+static void ColorSliderRenderToOffscreen(HWND hWnd, PInternalColorSliderState object)
 {
     assert(object);
 
@@ -650,11 +650,11 @@ static void ColorScaleRenderToOffscreen(HWND hWnd, PInternalColorScaleState obje
     // Erase the background of the window
     FillRect(object->window_model.hdcMem, &window_rect, object->window_model.background_brush);
 
-    // Render the scale
+    // Render the slider
     {
         SetBkMode(object->window_model.hdcMem, TRANSPARENT);
 
-        // Use the state to draw the scale
+        // Use the state to draw the slider
         GradientFill(object->window_model.hdcMem,
                      object->window_model.vertex->vertex,
                      (ULONG)object->window_model.vertex->vertex_count,
@@ -666,12 +666,12 @@ static void ColorScaleRenderToOffscreen(HWND hWnd, PInternalColorScaleState obje
                   object->window_model.color_area_outline_brush);
 
         // Draw the color indicator based on the current HSV color
-        ColorScaleDrawColorIndicator(object, ClientRectToSize(window_rect));
+        ColorSliderDrawColorIndicator(object, ClientRectToSize(window_rect));
     }
     SelectBitmap(object->window_model.hdcMem, oldBrush);
 }
 
-static LRESULT CALLBACK ColorScaleWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
+static LRESULT CALLBACK ColorSliderGDIWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
     switch ( message )
     {
@@ -683,13 +683,13 @@ static LRESULT CALLBACK ColorScaleWndProc(HWND hWnd, UINT message, WPARAM wParam
             _sntprintf_s(buffer,
                          _countof(buffer),
                          _TRUNCATE,
-                         _TEXT("%s: WM_CREATE\n"), ColorScaleGDIClassName);
+                         _TEXT("%s: WM_CREATE\n"), ColorSliderGDIClassName);
             OutputDebugString(buffer);
         }
 #endif
         // Store any widget state needed here (i.e. SetWindowLongPtr for user data) if necessary
         {
-            InternalColorScaleState *object = NewInternalColorScaleState(hWnd, (LPCREATESTRUCT)lParam);
+            InternalColorSliderState *object = NewInternalColorSliderState(hWnd, (LPCREATESTRUCT)lParam);
 
             SetWindowLongPtr(hWnd, GWLP_USERDATA, (LONG_PTR)object);
         }
@@ -703,7 +703,7 @@ static LRESULT CALLBACK ColorScaleWndProc(HWND hWnd, UINT message, WPARAM wParam
                 _sntprintf_s(buffer,
                              _countof(buffer),
                              _TRUNCATE,
-                             _TEXT("%s: WM_DPICHANGED\n"), ColorScaleGDIClassName);
+                             _TEXT("%s: WM_DPICHANGED\n"), ColorSliderGDIClassName);
                 OutputDebugString(buffer);
             }
 #endif
@@ -731,12 +731,12 @@ static LRESULT CALLBACK ColorScaleWndProc(HWND hWnd, UINT message, WPARAM wParam
             _sntprintf_s(buffer,
                          _countof(buffer),
                          _TRUNCATE,
-                         _TEXT("%s: WM_PAINT\n"), ColorScaleGDIClassName);
+                         _TEXT("%s: WM_PAINT\n"), ColorSliderGDIClassName);
             OutputDebugString(buffer);
         }
 #endif
         {
-            InternalColorScaleState *object = RETRIEVE_USER_DATA(hWnd);
+            InternalColorSliderState *object = RETRIEVE_USER_DATA(hWnd);
 
             if ( object )
                 OnPaint(hWnd, object);
@@ -744,7 +744,7 @@ static LRESULT CALLBACK ColorScaleWndProc(HWND hWnd, UINT message, WPARAM wParam
         break;
     case WM_MOUSEMOVE:
         {
-            InternalColorScaleState *object = RETRIEVE_USER_DATA(hWnd);
+            InternalColorSliderState *object = RETRIEVE_USER_DATA(hWnd);
             int xPos = GET_X_LPARAM(lParam);
             int yPos = GET_Y_LPARAM(lParam);
 
@@ -756,19 +756,19 @@ static LRESULT CALLBACK ColorScaleWndProc(HWND hWnd, UINT message, WPARAM wParam
                              _countof(buffer),
                              _TRUNCATE,
                              _TEXT("%s: WM_MOUSEMOVE { X: %d, Y: %d, TrackingMouse: %d }\n"),
-                             ColorScaleGDIClassName,
+                             ColorSliderGDIClassName,
                              xPos,
                              yPos,
                              object->generic_model.we_are_tracking_mouse);
                 OutputDebugString(buffer);
             }
 #endif
-            ColorScaleHandleMouseMove(hWnd, xPos, yPos, object);
+            ColorSliderHandleMouseMove(hWnd, xPos, yPos, object);
         }
         break;
     case WM_LBUTTONDOWN:
         {
-            InternalColorScaleState *object = RETRIEVE_USER_DATA(hWnd);
+            InternalColorSliderState *object = RETRIEVE_USER_DATA(hWnd);
             int xPos = GET_X_LPARAM(lParam);
             int yPos = GET_Y_LPARAM(lParam);
 
@@ -780,18 +780,18 @@ static LRESULT CALLBACK ColorScaleWndProc(HWND hWnd, UINT message, WPARAM wParam
                              _countof(buffer),
                              _TRUNCATE,
                              _TEXT("%s: WM_LBUTTONDOWN { X: %d, Y: %d }\n"),
-                             ColorScaleGDIClassName,
+                             ColorSliderGDIClassName,
                              xPos,
                              yPos);
                 OutputDebugString(buffer);
             }
 #endif
-            ColorScaleHandleMouseLButtonDown(hWnd, xPos, yPos, object);
+            ColorSliderHandleMouseLButtonDown(hWnd, xPos, yPos, object);
         }
         break;
     case WM_LBUTTONUP:
         {
-            InternalColorScaleState *object = RETRIEVE_USER_DATA(hWnd);
+            InternalColorSliderState *object = RETRIEVE_USER_DATA(hWnd);
             int xPos = GET_X_LPARAM(lParam);
             int yPos = GET_Y_LPARAM(lParam);
 
@@ -803,18 +803,18 @@ static LRESULT CALLBACK ColorScaleWndProc(HWND hWnd, UINT message, WPARAM wParam
                              _countof(buffer),
                              _TRUNCATE,
                              _TEXT("%s: WM_LBUTTONUP { X: %d, Y: %d }\n"),
-                             ColorScaleGDIClassName,
+                             ColorSliderGDIClassName,
                              xPos,
                              yPos);
                 OutputDebugString(buffer);
             }
 #endif
-            ColorScaleHandleMouseLButtonUp(hWnd, xPos, yPos, object);
+            ColorSliderHandleMouseLButtonUp(hWnd, xPos, yPos, object);
         }
         break;
     case WM_ACTIVATE:
         {
-            InternalColorScaleState *object = RETRIEVE_USER_DATA(hWnd);
+            InternalColorSliderState *object = RETRIEVE_USER_DATA(hWnd);
             int state = GET_WM_ACTIVATE_STATE(wParam, lParam);
 
 #if OUTPUT_DEBUG_INFO
@@ -855,7 +855,7 @@ static LRESULT CALLBACK ColorScaleWndProc(HWND hWnd, UINT message, WPARAM wParam
                              _countof(buffer),
                              _TRUNCATE,
                              _TEXT("%s: WM_ACTIVATE { New State: %s }\n"),
-                             ColorScaleGDIClassName,
+                             ColorSliderGDIClassName,
                              state_buffer);
                 OutputDebugString(buffer);
             }
@@ -866,7 +866,7 @@ static LRESULT CALLBACK ColorScaleWndProc(HWND hWnd, UINT message, WPARAM wParam
         break;
     case CSM_GETPERCENTAGE:
         {
-            InternalColorScaleState *object = RETRIEVE_USER_DATA(hWnd);
+            InternalColorSliderState *object = RETRIEVE_USER_DATA(hWnd);
 
             if ( object )
             {
@@ -880,7 +880,7 @@ static LRESULT CALLBACK ColorScaleWndProc(HWND hWnd, UINT message, WPARAM wParam
                                  _countof(buffer),
                                  _TRUNCATE,
                                  _TEXT("%s: CSM_GETPERCENTAGE { Percentage: %f }\n"),
-                                 ColorScaleGDIClassName,
+                                 ColorSliderGDIClassName,
                                  object->generic_model.indicator_location);
                     OutputDebugString(buffer);
                 }
@@ -890,14 +890,14 @@ static LRESULT CALLBACK ColorScaleWndProc(HWND hWnd, UINT message, WPARAM wParam
         break;
     case CSM_SETPERCENTAGE:
         {
-            PSetScaleValueMessage    p_msg = (PSetScaleValueMessage)lParam;
-            PInternalColorScaleState object = RETRIEVE_USER_DATA(hWnd);
+            PSetSliderValueMessage    p_msg = (PSetSliderValueMessage)lParam;
+            PInternalColorSliderState object = RETRIEVE_USER_DATA(hWnd);
 
             assert(p_msg);
 
             if ( object )
             {
-                FLOAT new_value = p_msg->new_scale_value;
+                FLOAT new_value = p_msg->new_slider_value;
 
                 if ( FloatIsNormalized(new_value) )
                 {
@@ -911,13 +911,13 @@ static LRESULT CALLBACK ColorScaleWndProc(HWND hWnd, UINT message, WPARAM wParam
                         //
                         // We MUST do this since the current indicator might be different
                         // from what it was previously.
-                        ColorScaleRenderToOffscreen(hWnd, object);
+                        ColorSliderRenderToOffscreen(hWnd, object);
 
                         InvalidateRect(hWnd, NULL, TRUE); // Force a repaint with the new color
 
                         // Only do this when the value actually changes AND a callback is requested.
                         if ( p_msg->callback )
-                            ColorScaleNotifyValueChanged(hWnd);
+                            ColorSliderNotifyValueChanged(hWnd);
                     }
                 }
             }
@@ -927,7 +927,7 @@ static LRESULT CALLBACK ColorScaleWndProc(HWND hWnd, UINT message, WPARAM wParam
         {
             LPWINDOWPOS lpWPos = (LPWINDOWPOS)lParam;
 
-            if ( (lpWPos->cx <= COLORSCALE_MIN_WIDTH) || (lpWPos->cy <= COLORSCALE_MIN_HEIGHT) )
+            if ( (lpWPos->cx <= COLORSLIDER_MIN_WIDTH) || (lpWPos->cy <= COLORSLIDER_MIN_HEIGHT) )
                 lpWPos->flags |= SWP_NOSIZE;
         }
         break;
@@ -939,15 +939,15 @@ static LRESULT CALLBACK ColorScaleWndProc(HWND hWnd, UINT message, WPARAM wParam
             _sntprintf_s(buffer,
                          _countof(buffer),
                          _TRUNCATE,
-                         _TEXT("%s: WM_DESTROY\n"), ColorScaleGDIClassName);
+                         _TEXT("%s: WM_DESTROY\n"), ColorSliderGDIClassName);
             OutputDebugString(buffer);
         }
 #endif
         {
-            InternalColorScaleState *object = (InternalColorScaleState *)GetWindowLongPtr(hWnd, GWLP_USERDATA);
+            InternalColorSliderState *object = (InternalColorSliderState *)GetWindowLongPtr(hWnd, GWLP_USERDATA);
 
             // It's OK to delete NULL, so we don't need to check if pState is NULL before deleting it.
-            DeleteInternalColorScaleState(object);
+            DeleteInternalColorSliderState(object);
             SetWindowLongPtr(hWnd, GWLP_USERDATA, 0);
         }
         break;
@@ -957,34 +957,34 @@ static LRESULT CALLBACK ColorScaleWndProc(HWND hWnd, UINT message, WPARAM wParam
     return 0;
 }
 
-ATOM ColorScaleGDIRegisterClass(HINSTANCE hInstance)
+ATOM ColorSliderGDIRegisterClass(HINSTANCE hInstance)
 {
     WNDCLASSEXW wcex = { };
 
     wcex.cbSize = sizeof(WNDCLASSEX);
 
     wcex.style = CS_HREDRAW | CS_VREDRAW;
-    wcex.lpfnWndProc = ColorScaleWndProc;
+    wcex.lpfnWndProc = ColorSliderGDIWndProc;
     wcex.hInstance = hInstance;
     wcex.hbrBackground = (HBRUSH)(COLOR_WINDOW);
-    wcex.lpszClassName = ColorScaleGDIClassName;
+    wcex.lpszClassName = ColorSliderGDIClassName;
     wcex.hCursor = LoadCursor(NULL, IDC_ARROW);
 
     return RegisterClassEx(&wcex);
 }
 
-BOOL ColorScaleGDIUnregisterClass(HINSTANCE hInstance)
+BOOL ColorSliderGDIUnregisterClass(HINSTANCE hInstance)
 {
-    return UnregisterClass(ColorScaleGDIClassName, hInstance);
+    return UnregisterClass(ColorSliderGDIClassName, hInstance);
 }
 
-PColorScaleSamples ColorScaleGDINewSamples(INT sample_count)
+PColorSliderSamples ColorSliderGDINewSamples(INT sample_count)
 {
     // At LEAST 2 samples are necessary...
     if ( sample_count <= 1 )
         return NULL;
 
-    PColorScaleSamples samples = (PColorScaleSamples)malloc( sizeof(*samples) + sample_count * sizeof(ColorScaleSample) );
+    PColorSliderSamples samples = (PColorSliderSamples)malloc( sizeof(*samples) + sample_count * sizeof(ColorSliderSample) );
 
     samples->count = sample_count;
     for (INT i = 0; i < sample_count; ++i)
@@ -997,9 +997,9 @@ PColorScaleSamples ColorScaleGDINewSamples(INT sample_count)
     return samples;
 }
 
-PColorScaleSamples ColorScaleGDINewSamples_2Color(UNITRGBTRIPLE left_color, UNITRGBTRIPLE right_color)
+PColorSliderSamples ColorSliderGDINewSamples_2Color(UNITRGBTRIPLE left_color, UNITRGBTRIPLE right_color)
 {
-    PColorScaleSamples samples = (PColorScaleSamples)malloc( sizeof(*samples) + 2 * sizeof(ColorScaleSample) );
+    PColorSliderSamples samples = (PColorSliderSamples)malloc( sizeof(*samples) + 2 * sizeof(ColorSliderSample) );
 
     samples->count = 2;
 
@@ -1012,9 +1012,9 @@ PColorScaleSamples ColorScaleGDINewSamples_2Color(UNITRGBTRIPLE left_color, UNIT
     return samples;
 }
 
-PColorScaleSamples ColorScaleGDINewSamples_HueValues()
+PColorSliderSamples ColorSliderGDINewSamples_HueValues()
 {
-    PColorScaleSamples samples = (PColorScaleSamples)malloc( sizeof(*samples) + 7 * sizeof(ColorScaleSample) );
+    PColorSliderSamples samples = (PColorSliderSamples)malloc( sizeof(*samples) + 7 * sizeof(ColorSliderSample) );
 
     samples->count = 7;
 
@@ -1042,7 +1042,7 @@ PColorScaleSamples ColorScaleGDINewSamples_HueValues()
     return samples;
 }
 
-void ColorScaleGDIDeleteSamples(PColorScaleSamples samples)
+void ColorSliderGDIDeleteSamples(PColorSliderSamples samples)
 {
     for ( INT i = 0; i < samples->count; ++i)
     {
@@ -1056,27 +1056,27 @@ void ColorScaleGDIDeleteSamples(PColorScaleSamples samples)
     free(samples);
 }
 
-FLOAT ColorScaleGDIGetScaleValue(HWND hWnd)
+FLOAT ColorSliderGDIGetSliderValue(HWND hWnd)
 {
-    FLOAT scale_value;
+    FLOAT slider_value;
 
-    SendMessage(hWnd, CSM_GETPERCENTAGE, 0, (LPARAM)&scale_value);
-    return scale_value;
+    SendMessage(hWnd, CSM_GETPERCENTAGE, 0, (LPARAM)&slider_value);
+    return slider_value;
 }
 
-void ColorScaleGDISetScaleValue(HWND hWnd, FLOAT percentage, BOOL callback)
+void ColorSliderGDISetSliderValue(HWND hWnd, FLOAT percentage, BOOL callback)
 {
-    SetScaleValueMessage cb_data = {
-        .new_scale_value = percentage,
+    SetSliderValueMessage cb_data = {
+        .new_slider_value = percentage,
         .callback = callback
     };
 
     SendMessage(hWnd, CSM_SETPERCENTAGE, 0, (LPARAM)&cb_data);
 }
 
-void ColorScaleGDIUpdateSampleColors(HWND hWnd, PColorScaleSamples updated_samples)
+void ColorSliderGDIUpdateSampleColors(HWND hWnd, PColorSliderSamples updated_samples)
 {
-    InternalColorScaleState *object = RETRIEVE_USER_DATA(hWnd);
+    InternalColorSliderState *object = RETRIEVE_USER_DATA(hWnd);
 
     // Only update if the sample counts match...
     if ( object->generic_model.samples->count == updated_samples->count )
@@ -1088,7 +1088,7 @@ void ColorScaleGDIUpdateSampleColors(HWND hWnd, PColorScaleSamples updated_sampl
             // TODO
         }
         RecomputeVertexColorsFromSamples(object->window_model.vertex, updated_samples);
-        ColorScaleRenderToOffscreen(hWnd, object);
+        ColorSliderRenderToOffscreen(hWnd, object);
         InvalidateRect(hWnd, NULL, TRUE);
     }
 }

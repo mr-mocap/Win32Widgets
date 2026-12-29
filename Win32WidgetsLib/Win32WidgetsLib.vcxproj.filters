@@ -30,7 +30,7 @@
     <ClCompile Include="src\CoordinateSystems.c">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\ColorScaleGDI.c">
+    <ClCompile Include="src\ColorSliderGDI.c">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -53,7 +53,7 @@
     <ClInclude Include="include\Win32Widgets\CoordinateSystems.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\Win32Widgets\ColorScaleGDI.h">
+    <ClInclude Include="include\Win32Widgets\ColorSliderGDI.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\Win32Widgets\MathConstants.h">
