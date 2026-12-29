@@ -259,7 +259,8 @@ namespace Win32WidgetsTests
             Assert::AreEqual(0.0f, hsv.saturation, 0.0001f);
             Assert::AreEqual(1.0f, hsv.value, 0.0001f);
 
-            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(99, 49));
+            // Click ONE LESS than what you would expect in the Y direction, since the hexagon likes odd sizes
+            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(99, 48));
 
             UNITHSVTRIPLE new_hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
             UNITRGBTRIPLE rgb_value = UnitHSVTripleToUnitRGBTriple(new_hsv);
@@ -283,7 +284,8 @@ namespace Win32WidgetsTests
             Assert::AreEqual(0.0f, hsv.saturation, 0.0001f);
             Assert::AreEqual(1.0f, hsv.value, 0.0001f);
 
-            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(74, 0));
+            // Click ONE LESS than what you would expect in the X direction, since the hexagon likes odd sizes
+            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(73, 0));
 
             UNITHSVTRIPLE new_hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
             UNITRGBTRIPLE rgb_value = UnitHSVTripleToUnitRGBTriple(new_hsv);
@@ -379,7 +381,8 @@ namespace Win32WidgetsTests
             Assert::AreEqual(0.0f, hsv.saturation, 0.03f);
             Assert::AreEqual(1.0f, hsv.value, 0.03f);
 
-            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(74, 99));
+            // Click ONE LESS than what you would expect in the X direction, since the hexagon likes odd sizes
+            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(73, 99));
 
             UNITHSVTRIPLE new_hsv = ColorHexagonGDIGetColor(hColorHexagonWnd);
             UNITRGBTRIPLE rgb_value = UnitHSVTripleToUnitRGBTriple(new_hsv);
@@ -406,7 +409,8 @@ namespace Win32WidgetsTests
             Assert::AreEqual(0.0f, rgb.green, 0.03f);
             Assert::AreEqual(0.0f, rgb.blue, 0.03f);
 
-            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(49, 49));
+            // Click ONE LESS than half-way, since the hexagon likes odd sizes
+            SendMessage(hColorHexagonWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(48, 48));
 
             UNITRGBTRIPLE new_rgb = UnitHSVTripleToUnitRGBTriple( ColorHexagonGDIGetColor(hColorHexagonWnd) );
 
