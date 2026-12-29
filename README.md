@@ -81,8 +81,8 @@ The colored part of the widget will be a sub-rectangle of the window and represe
 ###### Win32 API
 
 - `ColorSliderGDIClassName`: The name of the ColorScaleGDI window class
-- `ATOM ColorSliderGDIRegisterClass(HINSTANCE hInstance)`: Registers the ColorScaleGDI window class
-- `BOOL ColorSliderGDIUnregisterClass(HINSTANCE hInstance)`: Unregisters the ColorScaleGDI window class
+- `ATOM ColorSliderGDIRegisterClass(HINSTANCE hInstance)`: Registers the ColorSliderGDI window class
+- `BOOL ColorSliderGDIUnregisterClass(HINSTANCE hInstance)`: Unregisters the ColorSliderGDI window class
 - `PColorSliderSamples ColorSliderGDINewSamples(INT sample_count)`: Creates a set of samples for the widget
 - `PColorSliderSamples ColorSliderGDINewSamples_2Color(UNITRGBTRIPLE left_color, UNITRGBTRIPLE right_color)`: Creates 2 samples for the widget
 - `PColorSliderSamples ColorSliderGDINewSamples_HueValues()`: Creates samples for displaying Hues in the HSV color space (7 samples. 6 colors, but the last sample is the same as the first.)
