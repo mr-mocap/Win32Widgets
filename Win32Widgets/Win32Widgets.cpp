@@ -4,6 +4,7 @@
 #include "framework.h"
 #include <Win32Widgets/ColorHexagonGDI.h>
 #include <Win32Widgets/ColorSliderGDI.h>
+#include <Win32Widgets/ThumbWheelGDI.h>
 
 #define MAX_LOADSTRING 100
 
@@ -22,6 +23,8 @@ HWND hColorHexagonWnd = nullptr;
 HWND hColorScaleHueWnd = nullptr;
 HWND hColorScaleSaturationWnd = nullptr;
 HWND hColorScaleValueWnd = nullptr;
+HWND hThumbWheelWnd = nullptr;
+INT  hThumbWheelHeight = 20;
 INT  hColorScaleHeight = 25;
 INT  VerticalMargin = 10;
 INT  OuterMargin = 10;
@@ -46,6 +49,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     MyRegisterClass(hInstance);
     ColorHexagonGDIRegisterClass(hInstance);
     ColorSliderGDIRegisterClass(hInstance);
+    ThumbWheelGDIRegisterClass(hInstance);
 
     // Perform application initialization:
     if (!InitInstance (hInstance, nCmdShow))
@@ -121,7 +125,7 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
                             0,
                             0,
                             370,
-                            600,
+                            650,
                             nullptr,
                             nullptr,
                             hInstance,
@@ -238,6 +242,21 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
        ShowWindow(hColorScaleValueWnd, nCmdShow);
        UpdateWindow(hColorScaleValueWnd);
    }
+   {
+       hThumbWheelWnd = CreateWindowEx(
+                                   WS_EX_CLIENTEDGE,
+                                   ThumbWheelGDIClassName,
+                                   _TEXT("Thumb Wheel"),
+                                   WS_CHILD | WS_VISIBLE,
+                                   OuterMargin,
+                                   OuterMargin + 310 + VerticalMargin + hColorScaleHeight + VerticalMargin + hColorScaleHeight + VerticalMargin + hColorScaleHeight + VerticalMargin,
+                                   80,
+                                   hThumbWheelHeight,
+                                   hWnd,
+                                   nullptr,
+                                   hInstance,
+                                   nullptr);
+   }
    ShowWindow(hWnd, nCmdShow);
    UpdateWindow(hWnd);
 
@@ -288,7 +307,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             int width = LOWORD(lParam);
             int height = HIWORD(lParam);
 
-            int hex_height = height - 3 * hColorScaleHeight - 3 * VerticalMargin - 2 * OuterMargin;
+            int hex_height = height - 3 * hColorScaleHeight - 4 * VerticalMargin - hThumbWheelHeight - 2 * OuterMargin;
 
             MoveWindow(
                 hColorHexagonWnd,
@@ -320,6 +339,14 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                 hex_height + (3 * VerticalMargin) + (2 * hColorScaleHeight) + OuterMargin,
                 width - 2 * OuterMargin,
                 hColorScaleHeight,
+                TRUE
+            );
+            MoveWindow(
+                hThumbWheelWnd,
+                OuterMargin,
+                hex_height + (3 * VerticalMargin) + (3 * hColorScaleHeight) + OuterMargin,
+                40,
+                hThumbWheelHeight,
                 TRUE
             );
         }

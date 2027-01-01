@@ -167,6 +167,7 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </ClCompile>
+    <ClCompile Include="src\ThumbWheelGDI.c" />
     <ClCompile Include="src\Win32WidgetsLib.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -177,6 +178,7 @@
     <ClInclude Include="include\Win32Widgets\framework.h" />
     <ClInclude Include="include\Win32Widgets\MathConstants.h" />
     <ClInclude Include="include\Win32Widgets\pch.h" />
+    <ClInclude Include="include\Win32Widgets\ThumbWheelGDI.h" />
     <ClInclude Include="include\Win32Widgets\Win32Widgets.h" />
   </ItemGroup>
   <ItemGroup>
